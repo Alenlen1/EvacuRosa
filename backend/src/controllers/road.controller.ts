@@ -3,6 +3,63 @@ import { loadRoadGraph } from "../services/road.service";
 import { isInsideSantaRosa, HAZARD_CITY_ERROR } from "../geography/santaRosa";
 import { isSantaRosaRoad } from "../services/hazardScope.service";
 import { selectFloodSection } from "../algorithms/floodSections";
+import {
+  isImpactArea,
+  selectEarthquakeArea,
+} from "../algorithms/earthquakeArea";
+
+export function getEarthquakeArea(req: Request, res: Response) {
+  const rectangular = req.query.shape === "rectangle";
+  if (
+    req.query.shape !== undefined &&
+    req.query.shape !== "circle" &&
+    !rectangular
+  ) {
+    res.status(400).json({ error: "Choose a supported debris area shape." });
+    return;
+  }
+  const values = [
+    req.query.lat,
+    req.query.lng,
+    ...(rectangular ? [req.query.width, req.query.height] : [req.query.radius]),
+  ];
+  const rotation = req.query.rotation;
+  if (
+    values.some((value) => typeof value !== "string" || !value.trim()) ||
+    (rectangular &&
+      rotation !== undefined &&
+      (typeof rotation !== "string" || !rotation.trim()))
+  ) {
+    res
+      .status(400)
+      .json({ error: "Provide a location and valid debris area dimensions." });
+    return;
+  }
+  const [latitude, longitude, size, heightMeters] = values.map(Number);
+  const area = rectangular
+    ? {
+        shape: "rectangle" as const,
+        latitude,
+        longitude,
+        widthMeters: size,
+        heightMeters,
+        rotationDegrees: Number(rotation ?? 0),
+      }
+    : { latitude, longitude, radiusMeters: size };
+  if (!isImpactArea(area) || !isInsideSantaRosa(latitude, longitude)) {
+    res.status(400).json({
+      error:
+        "Select a location inside Santa Rosa. Rectangle sides must be 5–500 metres; legacy circle radii must be 5–250 metres.",
+    });
+    return;
+  }
+  const graph = loadRoadGraph();
+  res.json({
+    roads: selectEarthquakeArea(graph, area, (id) =>
+      isSantaRosaRoad(graph, id),
+    ),
+  });
+}
 
 export function getRoadSection(req: Request, res: Response) {
   const { roadId } = req.query;
@@ -14,6 +71,8 @@ export function getRoadSection(req: Request, res: Response) {
   ];
   if (
     typeof roadId !== "string" ||
+    !roadId.trim() ||
+    roadId.length > 128 ||
     coords.some(
       (value) =>
         typeof value !== "string" ||
@@ -57,14 +116,52 @@ export function getRoadSection(req: Request, res: Response) {
 }
 
 export function getNearestRoads(req: Request, res: Response) {
+  if (
+    [req.query.lat, req.query.lng].some(
+      (value) => typeof value !== "string" || !value.trim(),
+    )
+  ) {
+    res
+      .status(400)
+      .json({ error: "Provide numeric lat and lng query parameters." });
+    return;
+  }
   const lat = Number(req.query.lat);
   const lng = Number(req.query.lng);
-  const limit = req.query.limit ? Number(req.query.limit) : 5;
+  const rawLimit = req.query.limit;
+  const limit =
+    rawLimit === undefined
+      ? 5
+      : typeof rawLimit === "string"
+        ? Number(rawLimit)
+        : NaN;
 
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+  if (
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    Math.abs(lat) > 90 ||
+    Math.abs(lng) > 180
+  ) {
     res.status(400).json({
       error: "Query params lat and lng are required and must be numbers.",
     });
+    return;
+  }
+
+  if (
+    (rawLimit !== undefined &&
+      (typeof rawLimit !== "string" || !/^\d+$/.test(rawLimit))) ||
+    !Number.isSafeInteger(limit) ||
+    limit < 1 ||
+    limit > 10
+  ) {
+    res
+      .status(400)
+      .json({ error: "limit must be an integer between 1 and 10." });
+    return;
+  }
+  if (req.query.scope !== undefined && req.query.scope !== "santa-rosa") {
+    res.status(400).json({ error: "scope must be santa-rosa when provided." });
     return;
   }
 
@@ -77,7 +174,7 @@ export function getNearestRoads(req: Request, res: Response) {
   const roads = graph.nearestRoads(
     lat,
     lng,
-    Number.isFinite(limit) ? limit : 5,
+    limit,
     cityOnly ? (roadId) => isSantaRosaRoad(graph, roadId) : undefined,
   );
   res.json({

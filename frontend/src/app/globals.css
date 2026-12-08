@@ -26,7 +26,7 @@
 .app-launch-logo {
   display: block;
   margin: 0 auto 18px;
-  border-radius: 50%;
+  border-radius: 20%;
 }
 .app-launch-brand {
   margin: 0;
@@ -236,116 +236,204 @@
   position: fixed;
   inset: 0;
   margin: auto;
-  width: min(460px, calc(100vw - 32px));
+  width: min(480px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
-  overflow-y: auto;
-  padding: 20px;
-  border: 1px solid #dce1e5;
-  border-radius: 16px;
-  background: white;
-  color: #252b31;
-  box-shadow: 0 12px 48px #17232f33;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid #ddd2c8;
+  border-radius: 20px;
+  background: #fffdf9;
+  color: #302825;
+  box-shadow: 0 16px 48px #30201e40;
+}
+.emergency-contact-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
 }
 .emergency-contact-dialog::backdrop {
-  background: #17232f33;
+  background: #30282566;
 }
 .emergency-contact-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e8dfd6;
 }
 .emergency-contact-heading h2 {
-  font-size: 20px;
+  margin: 0;
+  color: #3d211e;
+  font-size: 1.25rem;
   font-weight: 700;
+  line-height: 1.2;
 }
 .emergency-contact-heading button {
   display: grid;
   place-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  border-radius: 8px;
+  flex: 0 0 44px;
+  height: 44px;
+  border: 1px solid #e3d7ce;
+  border-radius: 50%;
+  background: #f5efe9;
+  color: #5c4036;
 }
-.emergency-contact-dialog p {
-  margin-top: 12px;
-  font-size: 14px;
-  line-height: 1.5;
-}
-.emergency-sheet-handle {
-  display: none;
+.emergency-contact-body {
+  display: grid;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 16px 16px;
 }
 .emergency-action-list {
   display: grid;
-  gap: 8px;
-  margin-top: 14px;
+  gap: 6px;
 }
 .emergency-action {
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 64px;
+  min-height: 56px;
   padding: 10px;
   text-align: left;
-  border: 1px solid #e1e5e9;
-  border-radius: 10px;
-  background: #fff;
+  text-decoration: none;
+  border: 1px solid #e3d7ce;
+  border-radius: 12px;
+  background: #fffdf9;
+  color: #302825;
 }
-.emergency-action > span:nth-child(2) {
+.emergency-action-copy {
   flex: 1;
   min-width: 0;
 }
 .emergency-action strong {
   display: block;
-  font-size: 14px;
+  font-size: 0.9375rem;
+  font-weight: 700;
   line-height: 1.3;
 }
 .emergency-action small {
   display: block;
-  font-size: 12px;
+  font-size: 0.8125rem;
   line-height: 1.4;
-  color: #667080;
-  margin-top: 3px;
+  color: #65584e;
+  margin-top: 2px;
 }
 .emergency-action-icon {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
-  border-radius: 50%;
-  background: #294464;
-  color: white;
+  border-radius: 10px;
+  background: #f1e7e0;
+  color: #76160d;
+}
+.emergency-action-arrow {
+  flex-shrink: 0;
+  color: #6f5549;
 }
 .emergency-action-call {
-  background: #fcf2f1;
-  border-color: #efd4d0;
+  min-height: 64px;
+  border-color: #76160d;
+  background: #76160d;
+  color: #fffdf9;
 }
 .emergency-action-call strong {
-  color: #94372c;
+  font-size: 1.0625rem;
+}
+.emergency-action-call :is(small, .emergency-action-arrow) {
+  color: #ffede6;
 }
 .emergency-action-call .emergency-action-icon {
-  background: #b7453c;
+  background: #ffffff24;
+  color: #fffdf9;
 }
-.emergency-action-center .emergency-action-icon {
-  background: #4d7650;
+.emergency-hotlines {
+  padding: 10px;
+  border: 1px solid #e3d7ce;
+  border-radius: 12px;
+  background: #f7f1eb;
 }
-.emergency-action-share .emergency-action-icon {
-  background: #68499c;
+.emergency-hotlines h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: #52382f;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.emergency-hotlines h3 svg {
+  flex-shrink: 0;
+}
+.emergency-hotline-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 116px), 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.emergency-hotline-links a {
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 1px solid #ddd0c5;
+  border-radius: 9px;
+  background: #fffdf9;
+  color: #642118;
+  text-decoration: none;
+}
+.emergency-hotline-carrier {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  color: #65584e;
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+.emergency-hotline-links strong {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 .emergency-action:disabled {
+  background: #f7f3ef;
+  color: #65584e;
   cursor: not-allowed;
 }
-.emergency-action:not(:disabled):hover {
-  background: #f5f7fa;
+.emergency-action:disabled .emergency-action-icon {
+  background: #eee8e2;
+  color: inherit;
 }
-.emergency-action:focus-visible {
-  outline: 2px solid #4059ca;
+.emergency-action-list .emergency-action:enabled:hover,
+.emergency-hotline-links a:hover,
+.emergency-contact-heading button:hover {
+  background: #f1e7e0;
+}
+.emergency-action-call:hover {
+  background: #5c130c;
+}
+.public-app .emergency-contact-dialog :is(a, button):focus-visible {
+  outline: 2px solid #76160d;
   outline-offset: 2px;
 }
-.emergency-contact-dialog .emergency-contact-note {
-  font-size: 12px;
-  color: #5d6875;
+.emergency-share-status {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: #65584e;
+}
+.emergency-share-status:not(:empty) {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f7f1eb;
+}
+.emergency-share-status:empty {
+  position: absolute;
 }
 @media ((max-width: 800px) or ((max-width: 1100px) and (max-height: 500px))) {
   .public-app .emergency-contact-header {
@@ -390,27 +478,11 @@
     margin: auto auto 0;
     width: 100%;
     max-width: 560px;
-    max-height: 75dvh;
-    padding: 24px 16px max(12px, env(safe-area-inset-bottom));
+    max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top)));
     border-radius: 22px 22px 0 0;
   }
-  .emergency-sheet-handle {
-    display: block;
-    position: absolute;
-    top: 8px;
-    left: calc(50% - 16px);
-    width: 32px;
-    height: 4px;
-    background: #bec3ca;
-    border-radius: 4px;
-  }
-  .emergency-contact-heading button {
-    background: #f1f3f6;
-    border-radius: 50%;
-  }
-  .emergency-contact-dialog p {
-    margin-top: 6px;
-    font-size: 13px;
+  .emergency-contact-body {
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
   }
 }
 
@@ -525,6 +597,7 @@
 }
 
 .mobile-navigation,
+.mobile-language-toggle,
 .mobile-staff-access {
   display: none;
 }
@@ -699,7 +772,7 @@ select:focus-visible {
   width: 48px;
   height: 48px;
   flex-shrink: 0;
-  border-radius: 50%;
+  border-radius: 20%;
   overflow: hidden;
 }
 .brand-mark img {
@@ -770,46 +843,6 @@ select:focus-visible {
   overflow: hidden;
   background: var(--surface);
 }
-.offline-readiness {
-  flex-shrink: 0;
-  padding: 0 12px;
-  background: #eef5f280;
-  color: #244b3b;
-  font-size: 11px;
-}
-.offline-readiness > summary {
-  padding: 8px 0;
-  cursor: pointer;
-  line-height: 1.4;
-}
-.offline-readiness-details {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 0 8px;
-}
-.offline-readiness-details > button {
-  min-height: 44px;
-}
-.offline-readiness button {
-  flex-shrink: 0;
-  text-decoration: underline;
-  cursor: pointer;
-}
-.offline-readiness-copy {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.75rem;
-}
-.offline-readiness-copy strong {
-  font-weight: 600;
-}
-.offline-readiness-copy small {
-  font-size: inherit;
-  opacity: 0.8;
-}
 .offline-banner {
   display: flex;
   align-items: center;
@@ -872,35 +905,6 @@ select:focus-visible {
   min-width: 0;
   min-height: 0;
   gap: 12px;
-}
-.hazard-strip {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.hazard-strip button {
-  display: flex;
-  align-items: center;
-  text-align: left;
-  gap: 10px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: white;
-  padding: 14px 12px;
-  min-height: 72px;
-}
-.hazard-strip svg {
-  flex-shrink: 0;
-}
-.hazard-strip strong {
-  font-size: 12px;
-  display: block;
-}
-.hazard-strip small {
-  display: block;
-  font-size: 10px;
-  color: var(--muted);
-  margin-top: 3px;
 }
 .flood-color {
   color: #2563eb;
@@ -970,14 +974,6 @@ select:focus-visible {
   font-weight: 700;
   letter-spacing: 1.3px;
 }
-.panel-heading h2 {
-  font-size: 23px;
-  font-weight: 750;
-  line-height: 1.2;
-  letter-spacing: -0.6px;
-  margin: 10px 0;
-}
-.panel-heading p,
 .selected-center p {
   font-size: 12px;
   color: var(--muted);
@@ -1053,55 +1049,6 @@ select:focus-visible {
   color: var(--muted);
   margin-top: 3px;
 }
-.route-summary {
-  padding: 16px;
-  margin-top: 18px;
-  border: 1px solid #e2d785;
-  background: #fffdf0;
-  border-radius: 10px;
-}
-.route-summary h3 {
-  font-weight: 700;
-  font-size: 14px;
-}
-.route-summary p {
-  margin-top: 8px;
-  font-size: 12px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.route-metrics {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 16px 0;
-}
-.route-metrics > div {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.route-metrics strong {
-  font-size: 22px;
-}
-.route-metrics small {
-  font-size: 10px;
-  color: var(--muted);
-}
-.route-risk {
-  font-weight: 700;
-  text-transform: capitalize;
-}
-.warning-message {
-  color: #8b3819;
-  display: flex;
-  gap: 6px;
-  align-items: flex-start;
-}
-.warning-message svg {
-  flex-shrink: 0;
-  margin-top: 2px;
-}
 .route-actions {
   flex-shrink: 0;
   border-top: 1px solid var(--border);
@@ -1117,7 +1064,7 @@ select:focus-visible {
   flex-direction: column;
   gap: 8px;
 }
-.public-app .route-emergency-help .emergency-contact-button {
+.public-app .route-emergency-help .emergency-contact-trigger {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1131,12 +1078,9 @@ select:focus-visible {
   color: #77443d;
   font-size: 12px;
   font-weight: 600;
-  opacity: 1;
-  cursor: not-allowed;
 }
-.public-app .route-emergency-help .emergency-contact-button svg {
-  display: block;
-  flex-shrink: 0;
+.public-app .route-emergency-help .emergency-contact-trigger:hover {
+  background: #f9eae6;
 }
 .route-emergency-help > p:last-child {
   font-size: 12px;
@@ -1307,43 +1251,6 @@ select:focus-visible {
   color: var(--muted);
   padding: 20px 0;
 }
-.hazard-details h3 {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: 22px 0 8px;
-  font-size: 13px;
-  font-weight: 700;
-}
-.hazard-details > p {
-  font-size: 12px;
-  color: var(--muted);
-}
-.info-notice {
-  background: #fff4d3;
-  border-radius: 8px;
-  padding: 12px;
-  font-size: 12px;
-  color: #715012;
-  line-height: 1.5;
-  margin-top: 16px;
-}
-.record-card {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 12px;
-  margin-top: 8px;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-.record-card strong,
-.record-card span {
-  display: block;
-}
-.record-card span {
-  color: var(--muted);
-  margin-top: 5px;
-}
 .map-legend {
   position: absolute;
   bottom: 32px;
@@ -1389,11 +1296,28 @@ select:focus-visible {
 .legend-dot.shelter {
   background: #307644;
 }
-.legend-dot.fire {
-  background: #c43e2f;
+.legend-area {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 50%;
 }
-.legend-dot.earthquake {
-  background: #946014;
+.legend-area.fire {
+  border: 2px solid #d85a30;
+  background: #d85a3040;
+}
+.legend-area.debris {
+  border-radius: 3px;
+  border: 1.5px dashed #b45309;
+  background: #b4530914;
+}
+.map-legend-note {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
 }
 .legend-line {
   width: 17px;
@@ -1404,11 +1328,23 @@ select:focus-visible {
   background: var(--accent);
   border: 1px solid #252b31;
 }
+.legend-line.approach {
+  height: 0;
+  border-top: 3px dashed #f4d84b;
+  filter: drop-shadow(0 1px 0 #252b31) drop-shadow(0 -1px 0 #252b31);
+}
 .legend-line.blocked {
   background: #b3261e;
 }
 .legend-line.flood {
-  background: #2563eb;
+  height: 0;
+  border-top: 4px dashed #2563eb;
+}
+.legend-line.earthquake-blocked {
+  border-top: 5px solid #b91c1c;
+}
+.legend-line.earthquake-impact {
+  border-top: 4px dashed #b45309;
 }
 .leaflet-container {
   font-family: inherit !important;
@@ -1979,13 +1915,6 @@ select:focus-visible {
   .brand-promise {
     display: none;
   }
-  .hazard-strip button {
-    padding: 10px 8px;
-    gap: 6px;
-  }
-  .hazard-strip svg {
-    width: 19px;
-  }
   .admin-center-layout {
     grid-template-columns: minmax(0, 1fr) 330px;
   }
@@ -2055,23 +1984,6 @@ select:focus-visible {
     gap: 0;
     min-height: 140px;
   }
-  .hazard-strip {
-    gap: 0;
-    flex-shrink: 0;
-    border-bottom: 1px solid var(--border);
-  }
-  .hazard-strip button {
-    border: none;
-    border-radius: 0;
-    min-height: 54px;
-    padding: 8px;
-  }
-  .hazard-strip strong {
-    font-size: 10px;
-  }
-  .hazard-strip small {
-    font-size: 9px;
-  }
   .map-canvas {
     border: 0;
     border-radius: 0;
@@ -2099,9 +2011,6 @@ select:focus-visible {
   }
   .panel-scroll {
     padding: 8px 18px 16px;
-  }
-  .panel-heading h2 {
-    font-size: 21px;
   }
   .route-actions {
     padding: 8px 14px max(10px, env(safe-area-inset-bottom));
@@ -2190,6 +2099,21 @@ select:focus-visible {
   border-radius: 7px !important;
   padding: 9px 12px !important;
 }
+.leaflet-tooltip.route-approach-tooltip {
+  width: max-content;
+  max-width: 180px;
+  padding: 5px 8px;
+  border: 1px solid #d9bc79;
+  border-radius: 6px;
+  background: #fff9e7;
+  color: #704b10;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  white-space: normal;
+  pointer-events: none;
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -2209,30 +2133,11 @@ strip that so our own SVG/HTML markers render without an extra frame. */
   border: none;
 }
 /* Public navigation refinements. All responsive overrides stay out of admin pages. */
-.public-app .route-intro {
-  display: none;
-}
-.public-app .route-summary {
-  margin-top: 0;
-}
-.public-app .route-summary h3,
 .destination-heading h2 {
   margin-top: 8px;
   font-size: 20px;
   line-height: 1.35;
   overflow-wrap: anywhere;
-}
-.public-app .route-occupancy {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.public-app .route-metrics {
-  margin: 12px 0;
-}
-.public-app .route-risk {
-  text-transform: none;
-  font-weight: 700;
 }
 .public-app .action-destination strong {
   display: block;
@@ -2294,16 +2199,6 @@ strip that so our own SVG/HTML markers render without an extra frame. */
     min-height: 44px;
     font-size: 10px;
     text-transform: none;
-  }
-  .public-app .hazard-strip button {
-    min-height: 44px;
-    padding: 5px 8px;
-  }
-  .public-app .hazard-strip small {
-    font-size: 10px;
-  }
-  .public-app .hazard-strip svg {
-    width: 16px;
   }
   .public-app .map-workspace {
     min-height: 0;
@@ -2403,7 +2298,6 @@ strip that so our own SVG/HTML markers render without an extra frame. */
     .secondary-button {
     display: none;
   }
-  .public-app .sheet-partial .route-extra,
   .public-app .sheet-partial .data-note {
     display: none;
   }
@@ -2434,14 +2328,6 @@ strip that so our own SVG/HTML markers render without an extra frame. */
   }
   .public-app .route-actions button svg {
     display: none;
-  }
-  .public-app .route-summary {
-    padding: 12px;
-  }
-  .public-app .route-summary .route-risk-context {
-    margin-top: 2px;
-    font-size: 11px;
-    color: var(--muted);
   }
   .public-app .remove-destination-button {
     align-self: flex-end;
@@ -2941,139 +2827,6 @@ strip that so our own SVG/HTML markers render without an extra frame. */
   color: #172033;
   font-size: 13px;
 }
-.shelter-supplies {
-  margin: 16px 0;
-  padding: 14px;
-  border: 1px solid #dfe5e8;
-  border-radius: 14px;
-  background: white;
-}
-.supply-heading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #334155;
-  margin-bottom: 12px;
-}
-.supply-heading h4 {
-  font-size: 14px;
-  font-weight: 700;
-}
-.supply-list {
-  display: grid;
-  gap: 8px;
-}
-.supply-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 10px;
-  background: #f6f8fa;
-  border: 1px solid #edf0f3;
-  border-radius: 10px;
-}
-.supply-row dt {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #334155;
-}
-.supply-icon {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: white;
-  color: #526579;
-}
-.supply-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-  padding: 5px 8px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
-  text-transform: capitalize;
-}
-.supply-status > span {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  flex-shrink: 0;
-}
-.supply-adequate {
-  color: #23613e;
-  background: #e6f3e9;
-}
-.supply-low {
-  color: #85500b;
-  background: #fff0cd;
-}
-.supply-unavailable {
-  color: #9b352d;
-  background: #fde9e6;
-}
-.supply-unknown {
-  color: #536170;
-  background: #e8edf2;
-}
-.supply-updated {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  margin-top: 12px;
-  color: #647184;
-}
-.supply-updated > svg {
-  margin-top: 2px;
-  flex-shrink: 0;
-}
-.shelter-supplies .supply-updated p {
-  margin: 0;
-  font-size: 11px;
-  line-height: 1.6;
-}
-.supply-updated span,
-.supply-updated time,
-.supply-updated strong {
-  display: block;
-}
-.supply-updated time,
-.supply-updated strong {
-  font-weight: 500;
-  color: #435266;
-}
-.supply-stale {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-top: 12px;
-  padding: 10px;
-  border: 1px solid #f0dcac;
-  border-radius: 9px;
-  background: #fffaeb;
-  color: #805416;
-}
-.supply-stale > svg {
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-.shelter-supplies .supply-stale p {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: inherit;
-}
 .mobile-drawer-language {
   margin-top: 24px;
   padding-top: 20px;
@@ -3112,32 +2865,6 @@ strip that so our own SVG/HTML markers render without an extra frame. */
     display: none;
   }
 }
-.shelter-supplies-form {
-  margin-top: 16px;
-  border-top: 1px solid #e2e8f0;
-  padding-top: 12px;
-}
-.shelter-supplies-form legend {
-  font-weight: 700;
-  margin-bottom: 8px;
-}
-.shelter-supplies-form label {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-.shelter-supplies-form select {
-  min-height: 44px;
-  border: 1px solid #cbd5e1;
-  padding: 6px;
-  border-radius: 6px;
-}
-.shelter-supplies-form p {
-  margin-top: 8px;
-  font-size: 13px;
-}
 .assistance-record-actions {
   flex-wrap: wrap;
   gap: 8px;
@@ -3152,15 +2879,11 @@ strip that so our own SVG/HTML markers render without an extra frame. */
 }
 
 /* Public map: compact navigation, readable route metrics, thumb-friendly actions. */
-.sheet-mobile-actions,
-.mobile-hazard-overview {
+.sheet-mobile-actions {
   display: none;
 }
 .desktop-route-buttons {
   display: contents;
-}
-.desktop-hazard-overview {
-  flex-shrink: 0;
 }
 .public-app {
   background: #f4f6f8;
@@ -3175,22 +2898,6 @@ strip that so our own SVG/HTML markers render without an extra frame. */
 .public-app .place-search-field {
   border-radius: 14px;
   box-shadow: 0 2px 8px #17232f06;
-}
-.public-app .hazard-strip button {
-  min-height: 60px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  transition: background-color 0.15s;
-}
-.public-app .hazard-strip button:hover {
-  background: #f9fafb;
-}
-.public-app .hazard-strip strong {
-  font-size: 13px;
-}
-.public-app .hazard-strip small {
-  font-size: 11px;
-  line-height: 1.4;
 }
 .public-app .navigation-rail {
   border-radius: 16px;
@@ -3213,90 +2920,6 @@ strip that so our own SVG/HTML markers render without an extra frame. */
 }
 .public-app .panel-scroll {
   padding: 18px 18px 12px;
-}
-.public-app .panel-heading h2 {
-  font-size: 25px;
-  letter-spacing: -0.5px;
-}
-.public-app .panel-heading p {
-  font-size: 14px;
-  line-height: 1.6;
-}
-.route-onboarding {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin: 18px 0 4px;
-  padding: 14px;
-  border: 1px solid #e5e9ee;
-  border-radius: 12px;
-  background: #f8fafc;
-}
-.route-onboarding-icon {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  color: #897621;
-  background: #f6efc4;
-}
-.route-onboarding strong {
-  font-size: 14px;
-}
-.route-onboarding p {
-  font-size: 13px;
-  line-height: 1.6;
-  color: #5c6573;
-  margin-top: 4px;
-}
-.public-app .route-summary {
-  padding: 18px;
-  background: #fffef7;
-  border-radius: 14px;
-}
-.public-app .route-summary p {
-  font-size: 13px;
-  line-height: 1.6;
-}
-.public-app .route-metrics {
-  gap: 14px;
-  margin: 18px 0;
-}
-.public-app .route-metrics > div + div {
-  border-left: 1px solid #e8e2bd;
-  padding-left: 14px;
-}
-.public-app .route-metrics strong {
-  font-size: clamp(20px, 2vw, 28px);
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-.public-app .route-metrics small {
-  font-size: 12px;
-  line-height: 1.5;
-}
-.public-app .route-risk {
-  display: inline-block;
-  padding: 5px 9px;
-  border-radius: 6px;
-  background: #f0edda;
-}
-.public-app .route-risk-context {
-  color: #5c6573;
-}
-.public-app .route-estimate-details {
-  margin-top: 12px;
-  border-top: 1px solid #e8e2bd;
-  font-size: 12px;
-  color: #5c6573;
-}
-.public-app .route-estimate-details summary {
-  min-height: 44px;
-  padding: 12px 0;
-  cursor: pointer;
 }
 .public-app .route-actions {
   gap: 10px;
@@ -3338,10 +2961,6 @@ strip that so our own SVG/HTML markers render without an extra frame. */
   margin-top: 14px;
   gap: 8px;
 }
-.public-app .record-card {
-  border-radius: 12px;
-  padding: 14px;
-}
 @media (min-width: 801px) {
   .public-app .public-workspace {
     grid-template-columns: 76px minmax(0, 1fr) clamp(320px, 27vw, 390px);
@@ -3362,10 +2981,6 @@ strip that so our own SVG/HTML markers render without an extra frame. */
   }
   .public-app .map-workspace {
     gap: 10px;
-  }
-  .public-app .hazard-strip button {
-    min-height: 52px;
-    padding: 8px 12px;
   }
   .public-app .sheet-controls {
     background: #fafbf8;
@@ -3397,10 +3012,6 @@ strip that so our own SVG/HTML markers render without an extra frame. */
     gap: 10px;
     padding: 10px;
   }
-  .public-app .hazard-strip button {
-    gap: 6px;
-    padding: 8px;
-  }
 }
 @media ((max-width: 800px) or ((max-width: 1100px) and (max-height: 500px))) {
   .public-app .app-header {
@@ -3423,33 +3034,8 @@ strip that so our own SVG/HTML markers render without an extra frame. */
   .public-app .map-location-status {
     top: 76px;
   }
-  .public-app .desktop-hazard-overview {
-    display: none;
-  }
-  .public-app .mobile-hazard-overview {
-    display: block;
-    margin: 0 -6px 12px;
-  }
   .public-app .place-search-field {
     border-radius: 12px;
-  }
-  .public-app .hazard-strip {
-    padding: 0 8px 6px;
-    gap: 4px;
-    background: white;
-  }
-  .public-app .hazard-strip button {
-    min-height: 44px;
-    padding: 4px 6px;
-    border-radius: 8px;
-    gap: 5px;
-    background: #f5f7f9;
-  }
-  .public-app .hazard-strip strong {
-    font-size: 11px;
-  }
-  .public-app .hazard-strip small {
-    font-size: 10px;
   }
   .public-app .information-panel {
     border-radius: 18px 18px 0 0;
@@ -3525,21 +3111,8 @@ strip that so our own SVG/HTML markers render without an extra frame. */
   .public-app .desktop-route-buttons {
     display: none;
   }
-  .public-app .sheet-partial .route-extra,
   .public-app .sheet-partial .data-note {
     display: block;
-  }
-  .public-app .route-summary {
-    padding: 14px;
-  }
-  .public-app .route-metrics strong {
-    font-size: 25px;
-  }
-  .public-app .route-summary .route-risk-context {
-    font-size: 12px;
-  }
-  .public-app .route-onboarding {
-    margin-top: 12px;
   }
   .public-app .sheet-partial {
     height: 42%;
@@ -3600,17 +3173,6 @@ strip that so our own SVG/HTML markers render without an extra frame. */
   }
 }
 @media ((max-width: 800px) or ((max-width: 1100px) and (max-height: 500px))) and (max-height: 650px) and (orientation: portrait) {
-  /* Keep report counts readable without spending two lines on each label. */
-  .public-app .hazard-strip button {
-    gap: 3px;
-    padding: 3px;
-  }
-  .public-app .hazard-strip small {
-    font-size: 9px;
-  }
-  .public-app .hazard-strip button > svg {
-    display: none;
-  }
   .public-app .sheet-toggle {
     min-height: 52px;
     padding-top: 12px;
@@ -3665,10 +3227,8 @@ strip that so our own SVG/HTML markers render without an extra frame. */
 }
 .public-app .sheet-desktop-title,
 .public-app .sheet-preview strong,
-.public-app .panel-heading h2,
 .public-app .selected-center h3,
-.public-app .mobile-drawer-heading h2,
-.public-app .supply-heading {
+.public-app .mobile-drawer-heading h2 {
   color: var(--ink);
 }
 .public-app .sheet-size-button,
@@ -3712,19 +3272,6 @@ strip that so our own SVG/HTML markers render without an extra frame. */
 }
 .public-app .navigation-rail > button:hover {
   background: #fff4ce;
-}
-.public-app .route-onboarding {
-  background: #f8fafc;
-  border-color: var(--border);
-}
-.public-app .route-onboarding-icon,
-.public-app .supply-icon {
-  background: #fff4cf;
-  color: #786119;
-}
-.public-app .route-summary {
-  background: #fffbed;
-  border-color: #ecddb2;
 }
 .public-app .travel-mode-options input:checked + span {
   background: #fff0ad;
@@ -3792,19 +3339,70 @@ strip that so our own SVG/HTML markers render without an extra frame. */
   float: none;
   margin: 0;
   width: min(100%, 390px);
-  border: 1px solid #dbe3ec;
+  border: 1px solid #e2d7ce;
   border-radius: 14px;
   padding: 10px;
-  background: #fffffff5;
-  box-shadow: 0 3px 16px #17232f20;
+  background: #fffdf9;
+  box-shadow: 0 3px 16px #4c242220;
   pointer-events: auto;
-  color: #243345;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 .navigation-card > .primary-button {
   width: 100%;
 }
+.navigation-start-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 8px;
+}
+.navigation-start-actions .primary-button {
+  width: 100%;
+  min-width: 0;
+}
+.navigation-card .navigation-start-hide,
+.navigation-card .navigation-start-restore {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 1px solid #dfd1c5;
+  border-radius: 10px;
+  background: #fffdf9;
+  color: #75453f;
+}
+.navigation-card .navigation-start-restore {
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.public-app
+  .leaflet-container
+  .navigation-controls
+  .navigation-card.is-start-hidden {
+  width: fit-content;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+}
+.navigation-card .navigation-refresh-location {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px solid #dfd1c5;
+  border-radius: 10px;
+  background: #fffdf9;
+  color: #75453f;
+  font-size: 12px;
+  font-weight: 600;
+}
 .navigation-card > small,
+.navigation-start-prompt > small,
 .navigation-details > small {
   display: block;
   font-size: 11px;
@@ -3834,6 +3432,25 @@ strip that so our own SVG/HTML markers render without an extra frame. */
 .navigation-status {
   margin: 5px 0;
 }
+.navigation-card > .navigation-approximate-warning {
+  align-items: flex-start;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border: 1px solid #e4d398;
+  border-radius: 9px;
+  background: #fcf7e1;
+  color: #765619;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.navigation-approximate-warning svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.navigation-approximate-warning strong {
+  display: block;
+  margin-bottom: 2px;
+}
 .navigation-buttons {
   display: grid;
   grid-template-columns: 1.3fr 1fr 1fr;
@@ -3845,10 +3462,10 @@ strip that so our own SVG/HTML markers render without an extra frame. */
 .navigation-toggle {
   width: 100%;
   margin-bottom: 4px;
-  border: 1px solid #c4a51c;
+  border: 1px solid #e2d7ce;
   border-radius: 8px;
-  background: #f4d84b;
-  color: #3b250a;
+  background: #fffdf9;
+  color: #6e5146;
 }
 .navigation-card [hidden] {
   display: none;
@@ -3858,21 +3475,17 @@ strip that so our own SVG/HTML markers render without an extra frame. */
   justify-content: center;
   align-items: center;
   gap: 5px;
-  border: 1px solid #d8e0e9;
+  border: 1px solid #e2d7ce;
   border-radius: 8px;
-  background: #f7f9fc;
+  background: #fffdf9;
+  color: #6e5146;
   font-size: 11px;
   padding: 6px;
 }
 .navigation-buttons button[aria-pressed="true"] {
-  background: #eaf2ff;
-  border-color: #98b9e9;
-  color: #174b9f;
-}
-.navigation-buttons button:first-child {
-  background: #f4d84b;
-  color: #3b250a;
-  border-color: #c4a51c;
+  background: #f5e9e3;
+  border-color: #d6b2a6;
+  color: var(--brand-maroon);
 }
 .navigation-direction {
   position: relative;
@@ -3939,9 +3552,6 @@ strip that so our own SVG/HTML markers render without an extra frame. */
   .navigation-buttons button {
     flex-direction: column;
     gap: 2px;
-  }
-  .public-app:has(.navigation-card.is-active) .offline-readiness {
-    display: none;
   }
 }
 /* Give walking navigation the mobile viewport; details remain one tap away. */
@@ -4023,6 +3633,8 @@ strip that so our own SVG/HTML markers render without an extra frame. */
     max-height: none;
   }
   .public-app:has(.navigation-card.is-active) .sheet-collapsed .sheet-body,
+  .public-app:has(.navigation-card.is-active) .route-sheet .sheet-view-tabs,
+  .public-app:has(.navigation-card.is-active) .route-sheet .sheet-controls,
   .public-app:has(.navigation-card.is-active) .sheet-mobile-actions,
   .public-app:has(.navigation-card.is-active) .sheet-clear {
     display: none;
@@ -4084,10 +3696,10 @@ strip that so our own SVG/HTML markers render without an extra frame. */
   height: 44px;
   flex: 0 0 44px;
   padding: 0;
-  border: 1px solid #c4a51c;
+  border: 1px solid #d6b2a6;
   border-radius: 8px;
-  background: #f4d84b;
-  color: #3b250a;
+  background: #f5e9e3;
+  color: var(--brand-maroon);
 }
 .leaflet-container
   .navigation-card.is-active
@@ -4098,8 +3710,44 @@ strip that so our own SVG/HTML markers render without an extra frame. */
 .navigation-card.is-collapsed .navigation-quick-actions {
   margin-bottom: 0;
 }
+.navigation-card .navigation-stop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 100%;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--brand-maroon);
+  border-radius: 10px;
+  background: var(--brand-maroon);
+  color: #fffdf9;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.navigation-card .navigation-stop:hover {
+  background: var(--brand-maroon-dark);
+  border-color: var(--brand-maroon-dark);
+}
+.navigation-card .navigation-recenter:hover,
+.navigation-card .navigation-toggle:hover,
+.navigation-card .navigation-buttons button:hover {
+  background: #f6eee7;
+  border-color: #d6b2a6;
+  color: var(--brand-maroon);
+}
+.navigation-card button:focus-visible {
+  outline: 2px solid var(--brand-maroon);
+  outline-offset: 3px;
+}
+.navigation-card.is-collapsed .navigation-stop {
+  margin-top: 0;
+}
 .navigation-buttons {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
 }
 /* Quieter mobile controls, with secondary map options available on demand. */
 .hazard-layer-toggle,
@@ -4180,18 +3828,19 @@ strip that so our own SVG/HTML markers render without an extra frame. */
     box-shadow: 0 2px 8px #17232f12;
   }
   .public-app .navigation-toggle {
-    background: #f4f6f8;
-    border-color: #dce1e6;
-    color: #43505e;
+    background: #fffdf9;
+    border-color: #e2d7ce;
+    color: #6e5146;
   }
   .public-app .navigation-buttons button {
-    background: #f4f6f8;
-    border-color: #dce1e6;
-    color: #43505e;
+    background: #fffdf9;
+    border-color: #e2d7ce;
+    color: #6e5146;
   }
   .public-app .navigation-buttons button[aria-pressed="true"] {
-    background: #fff4cf;
-    border-color: #d6bd40;
+    background: #f5e9e3;
+    border-color: #d6b2a6;
+    color: var(--brand-maroon);
   }
   .public-app .navigation-card.is-collapsed .navigation-compact-summary {
     margin-left: auto;
@@ -4246,8 +3895,8 @@ strip that so our own SVG/HTML markers render without an extra frame. */
     padding: 10px 12px;
     border: 0;
     border-radius: 16px 16px 0 0;
-    background: white;
-    box-shadow: 0 -4px 14px #17232f10;
+    background: #fffdf9;
+    box-shadow: 0 -4px 14px #4c242210;
   }
   .public-app .navigation-card.is-active.is-collapsed {
     column-gap: 12px;
@@ -4286,7 +3935,7 @@ strip that so our own SVG/HTML markers render without an extra frame. */
     border: 0;
     border-radius: 0;
     box-shadow: none;
-    background: white;
+    background: #fffdf9;
   }
   .public-app:has(.navigation-card.is-active) .mobile-travel-mode {
     padding: 0 12px;
@@ -4566,4 +4215,132 @@ strip that so our own SVG/HTML markers render without an extra frame. */
 .map-legend-popover li > span {
   flex-shrink: 0;
 }
-.public-map-scope-notice { position: absolute; z-index: 1600; top: 50%; left: 50%; transform: translate(-50%, -50%); width: max-content; max-width: calc(100% - 32px); padding: 10px 14px; border: 1px solid #d6bd40; border-radius: 12px; background: #fff8dcf5; color: #3b3422; box-shadow: 0 3px 12px #17232f20; font-size: 13px; line-height: 1.4; pointer-events: none; }
+.public-map-scope-notice {
+  position: absolute;
+  z-index: 1600;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 10px 14px;
+  border: 1px solid #d6bd40;
+  border-radius: 12px;
+  background: #fff8dcf5;
+  color: #3b3422;
+  box-shadow: 0 3px 12px #17232f20;
+  font-size: 13px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.assistance-tracking-dialog {
+  width: min(620px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 24px;
+  border: 1px solid #d8dde5;
+  border-radius: 16px;
+  background: white;
+  color: #17232f;
+  overflow-y: auto;
+}
+.assistance-tracking-dialog::backdrop {
+  background: #17232f88;
+}
+.assistance-tracking-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.assistance-tracking-dialog h2 {
+  font-size: 24px;
+  font-weight: 700;
+}
+.assistance-tracking-dialog h3 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-top: 20px;
+}
+.assistance-tracking-dialog p {
+  margin: 12px 0;
+  line-height: 1.6;
+}
+.assistance-tracking-dialog label {
+  display: block;
+  margin: 16px 0;
+}
+.assistance-tracking-dialog input {
+  display: block;
+  width: 100%;
+  border: 1px solid #bcc6d2;
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 6px;
+}
+.assistance-tracking-dialog button {
+  min-height: 44px;
+  margin: 8px 8px 8px 0;
+}
+.assistance-tracking-dialog .assistance-reference {
+  overflow-wrap: anywhere;
+}
+.assistance-connection {
+  background: #f5f6f8;
+  padding: 10px;
+  border-radius: 8px;
+}
+.assistance-tracking-details div {
+  margin: 10px 0;
+}
+.assistance-tracking-details dt {
+  font-size: 13px;
+  color: #596677;
+}
+.assistance-timeline {
+  list-style: none;
+  border-left: 3px solid #d1b331;
+  padding-left: 18px;
+  margin: 12px 0;
+}
+.assistance-timeline li {
+  margin: 16px 0;
+}
+.assistance-timeline time,
+.assistance-timeline small {
+  display: block;
+  color: #596677;
+  font-size: 13px;
+}
+.assistance-reported-map {
+  height: 260px;
+  width: 100%;
+  border-radius: 10px;
+  margin: 12px 0;
+}
+.assistance-reopen {
+  position: fixed;
+  right: 16px;
+  top: 90px;
+  z-index: 1100;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  background: #fff8d8;
+  border: 1px solid #bba42b;
+  border-radius: 10px;
+  padding: 10px 14px;
+  max-width: calc(100vw - 32px);
+  box-shadow: 0 3px 14px #17232f18;
+}
+@media (max-width: 600px) {
+  .assistance-tracking-dialog {
+    padding: 18px;
+  }
+  .assistance-reopen {
+    top: 82px;
+    font-size: 13px;
+  }
+}

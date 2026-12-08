@@ -9,7 +9,10 @@ import {
   Square,
   CheckCircle,
   ChevronDown,
+  ChevronUp,
   SlidersHorizontal,
+  X,
+  CircleAlert,
 } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import {
@@ -17,15 +20,22 @@ import {
   type NavigationDestination,
 } from "@/hooks/useEvacuationNavigation";
 import type { GeolocationState } from "@/hooks/useGeolocation";
-import type { LatLng, RouteResponse } from "@/services/api";
+import type {
+  DestinationApproach,
+  LatLng,
+  RouteResponse,
+} from "@/services/api";
 import { estimatedTravelTime, type TravelMode } from "@/lib/travelTime";
 import { NavigationCamera } from "./NavigationCamera";
 import { NavigationLocation } from "./NavigationLocation";
 import { RoutePolyline } from "./RoutePolyline";
+import { RouteApproach } from "./RouteApproach";
 import { UserLocationMarker } from "./UserLocationMarker";
+import { ApproximateNavigationDialog } from "./ApproximateNavigationDialog";
 
 export function EvacuationNavigation({
   route,
+  destinationApproach,
   center,
   mode,
   geolocation,
@@ -37,8 +47,10 @@ export function EvacuationNavigation({
   routeUpdating = false,
   onResumeHandled,
   onEnd,
+  onRetryLocation,
 }: {
   route: LatLng[] | null;
+  destinationApproach?: DestinationApproach;
   center?: NavigationDestination;
   mode: TravelMode;
   geolocation: GeolocationState;
@@ -50,6 +62,7 @@ export function EvacuationNavigation({
   routeUpdating?: boolean;
   onResumeHandled?: () => void;
   onEnd?: () => void;
+  onRetryLocation?: () => void;
 }) {
   const { t } = useLanguage();
   const map = useMap();
@@ -61,10 +74,19 @@ export function EvacuationNavigation({
     onRoute,
     routeUpdating,
   });
-  const [headingUp, setHeadingUp] = useState(true);
+  // Screen rotation lock and compass heading are separate. Keep the map north-up
+  // unless the user explicitly chooses to rotate it with their heading.
+  const [headingUp, setHeadingUp] = useState(false);
   const [following, setFollowing] = useState(true);
   const [recenter, setRecenter] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
+  const [hiddenStartFor, setHiddenStartFor] = useState<string | null>(null);
+  const [approximateConfirmation, setApproximateConfirmation] = useState<
+    string | null
+  >(null);
+  const destinationKey = `${center?.id ?? ""}:${center?.latitude}:${center?.longitude}`;
+  const confirmationKey = `${destinationKey}:${mode}`;
+  const startHidden = hiddenStartFor === destinationKey;
   const wasActive = useRef(false);
   const resumeConsumed = useRef(false);
   useEffect(() => {
@@ -73,8 +95,13 @@ export function EvacuationNavigation({
     wasActive.current = nav.active;
   }, [nav.active, onActiveChange, onEnd]);
 
-  function startNavigation(allowPermissionPrompt = true) {
-    if (!nav.start(allowPermissionPrompt)) return false;
+  function startNavigation(
+    allowPermissionPrompt = true,
+    allowApproximate = false,
+  ) {
+    if (!nav.start(allowPermissionPrompt, allowApproximate)) return false;
+    setApproximateConfirmation(null);
+    setHiddenStartFor(null);
     setCollapsed(
       window.matchMedia(
         "(max-width: 800px), (max-width: 1100px) and (max-height: 500px)",
@@ -127,8 +154,50 @@ export function EvacuationNavigation({
     };
   }, [map, nav.active]);
   const validRoute = !!center && !!route && route.length >= 2;
+  const centerUnavailable =
+    center?.status === "CLOSED" || center?.status === "FULL";
+  const needsLocation = !nav.canStart && !routeUpdating && !centerUnavailable;
+  const startHelp = routeUpdating
+    ? t("Checking route against updated hazards...")
+    : centerUnavailable
+      ? t("This center is full or closed. Choose another evacuation center.")
+      : geolocation.status === "locating"
+        ? t("Getting a fresh GPS location...")
+        : geolocation.status === "denied"
+          ? t(
+              "Allow location access in your browser settings, then refresh your location.",
+            )
+          : nav.fixIssue === "inaccurate"
+            ? t(
+                "GPS accuracy is ±{accuracy} m. Refresh for a better reading or review approximate navigation.",
+                {
+                  accuracy: Math.ceil(geolocation.position!.accuracy),
+                },
+              )
+            : nav.fixIssue === "stale"
+              ? t(
+                  "Your GPS reading is outdated. Refresh your location to start.",
+                )
+              : t("Refresh your location to start navigation.");
   return (
     <>
+      {approximateConfirmation === confirmationKey && !nav.active && (
+        <ApproximateNavigationDialog
+          accuracy={geolocation.position?.accuracy ?? null}
+          canConfirm={nav.canStart || nav.canStartApproximate}
+          blockedReason={startHelp}
+          onDismiss={() => setApproximateConfirmation(null)}
+          onConfirm={() => startNavigation(true, true)}
+          onRefresh={
+            onRetryLocation
+              ? () => {
+                  setApproximateConfirmation(null);
+                  onRetryLocation();
+                }
+              : undefined
+          }
+        />
+      )}
       {nav.active && nav.position ? (
         <NavigationLocation position={nav.position} heading={nav.heading} />
       ) : (
@@ -136,7 +205,15 @@ export function EvacuationNavigation({
         geolocation.position && <UserLocationMarker {...geolocation.position} />
       )}
       {nav.remainingPoints && (
-        <RoutePolyline points={nav.remainingPoints} navigating={nav.active} />
+        <RoutePolyline points={nav.remainingPoints} navigating={nav.active}>
+          {!nav.arrived && (
+            <RouteApproach
+              route={route}
+              destination={center}
+              approach={destinationApproach}
+            />
+          )}
+        </RoutePolyline>
       )}
       <NavigationCamera
         active={nav.active}
@@ -149,7 +226,7 @@ export function EvacuationNavigation({
         recenter={recenter}
         onFollowing={setFollowing}
       />
-      {(validRoute || nav.arrived) && (
+      {(validRoute || nav.active || nav.arrived) && (
         <div
           className="leaflet-bottom leaflet-left navigation-controls"
           ref={(element) => {
@@ -160,7 +237,7 @@ export function EvacuationNavigation({
           }}
         >
           <section
-            className={`leaflet-control navigation-card${nav.active ? " is-active" : ""}${collapsed ? " is-collapsed" : ""}`}
+            className={`leaflet-control navigation-card${nav.active ? " is-active" : ""}${collapsed ? " is-collapsed" : ""}${!nav.active && !nav.arrived && startHidden ? " is-start-hidden" : ""}`}
             aria-label={t("Evacuation navigation")}
           >
             {nav.arrived ? (
@@ -206,29 +283,111 @@ export function EvacuationNavigation({
               </div>
             ) : !nav.active ? (
               <>
-                <button
-                  type="button"
-                  className="primary-button"
-                  disabled={!nav.canStart}
-                  onClick={() => {
-                    startNavigation();
-                  }}
-                >
-                  <Navigation size={18} />
-                  {t("Start Navigation")}
-                </button>
-                {!nav.canStart && (
-                  <small>
-                    {t(
-                      center?.id
-                        ? "A fresh, accurate location and an available center are needed to start."
-                        : "A fresh, accurate location is needed to start.",
-                    )}
-                  </small>
+                {startHidden && (
+                  <button
+                    id="navigation-prompt-restore"
+                    type="button"
+                    className="navigation-start-restore"
+                    aria-label={t("Show navigation prompt")}
+                    aria-controls="navigation-start-prompt"
+                    aria-expanded={false}
+                    onClick={() => {
+                      setHiddenStartFor(null);
+                      requestAnimationFrame(() => {
+                        document
+                          .querySelector<HTMLButtonElement>(
+                            "#navigation-start-prompt button:not(:disabled)",
+                          )
+                          ?.focus({ preventScroll: true });
+                      });
+                    }}
+                  >
+                    <Navigation size={16} aria-hidden="true" />
+                    {t("Navigation")}
+                    <ChevronUp size={16} aria-hidden="true" />
+                  </button>
                 )}
+                <div
+                  id="navigation-start-prompt"
+                  className="navigation-start-prompt"
+                  hidden={startHidden}
+                >
+                  <div className="navigation-start-actions">
+                    <button
+                      type="button"
+                      className="primary-button"
+                      disabled={!nav.canStart && !nav.canStartApproximate}
+                      aria-haspopup={
+                        nav.canStartApproximate ? "dialog" : undefined
+                      }
+                      aria-describedby={
+                        !nav.canStart ? "navigation-start-help" : undefined
+                      }
+                      onClick={() => {
+                        if (nav.canStartApproximate)
+                          setApproximateConfirmation(confirmationKey);
+                        else startNavigation();
+                      }}
+                    >
+                      <Navigation size={18} />
+                      {t("Start Navigation")}
+                    </button>
+                    <button
+                      type="button"
+                      className="navigation-start-hide"
+                      aria-label={t("Hide navigation prompt")}
+                      title={t("Hide navigation prompt")}
+                      onClick={() => {
+                        setHiddenStartFor(destinationKey);
+                        requestAnimationFrame(() => {
+                          document
+                            .getElementById("navigation-prompt-restore")
+                            ?.focus({ preventScroll: true });
+                        });
+                      }}
+                    >
+                      <X size={18} aria-hidden="true" />
+                    </button>
+                  </div>
+                  {!nav.canStart && (
+                    <small id="navigation-start-help" role="status">
+                      {startHelp}
+                    </small>
+                  )}
+                  {needsLocation && onRetryLocation && (
+                    <button
+                      type="button"
+                      className="navigation-refresh-location"
+                      onClick={onRetryLocation}
+                      disabled={geolocation.status === "locating"}
+                    >
+                      <LocateFixed size={16} aria-hidden="true" />
+                      {t(
+                        geolocation.status === "locating"
+                          ? "Updating location..."
+                          : "Refresh location",
+                      )}
+                    </button>
+                  )}
+                </div>
               </>
             ) : (
               <>
+                {nav.approximate && (
+                  <p className="navigation-approximate-warning" role="status">
+                    <CircleAlert size={17} aria-hidden="true" />
+                    <span>
+                      <strong>
+                        {t("Approximate location · ±{accuracy} m", {
+                          accuracy: Math.ceil(geolocation.position!.accuracy),
+                        })}
+                      </strong>
+                      {t(
+                        "Route progress, automatic rerouting and arrival detection paused.",
+                      )}
+                    </span>
+                  </p>
+                )}
                 <div className="navigation-quick-actions">
                   <button
                     type="button"
@@ -280,15 +439,17 @@ export function EvacuationNavigation({
                     <span>{estimatedTravelTime(nav.remaining, mode)}</span>
                   </div>
                 )}
-                {collapsed && (!nav.fresh || nav.offRoute) && (
-                  <p className="navigation-compact-warning" role="status">
-                    {t(
-                      !nav.fresh
-                        ? "Waiting for a fresh, accurate GPS location."
-                        : "You are away from the planned route.",
-                    )}
-                  </p>
-                )}
+                {collapsed &&
+                  !nav.approximate &&
+                  (!nav.fresh || nav.offRoute) && (
+                    <p className="navigation-compact-warning" role="status">
+                      {t(
+                        !nav.fresh
+                          ? "Waiting for a fresh, accurate GPS location."
+                          : "You are away from the planned route.",
+                      )}
+                    </p>
+                  )}
                 <div
                   className="navigation-details"
                   id="navigation-details"
@@ -308,23 +469,25 @@ export function EvacuationNavigation({
                   <small>{center?.name}</small>
                   <p className="navigation-status" role="status">
                     {t(
-                      !nav.fresh
-                        ? "Waiting for a fresh, accurate GPS location."
-                        : nav.rerouting
-                          ? "Updating your route…"
-                          : nav.routeError
-                            ? "Could not update the route. Follow local guidance; retrying when location updates."
-                            : nav.offRoute
-                              ? "You are away from the planned route."
-                              : !following
-                                ? "Map moved manually. Recenter to follow again."
-                                : nav.near
-                                  ? center?.id
-                                    ? "Approaching the evacuation center."
-                                    : "Approaching your destination."
-                                  : nav.bend !== null
-                                    ? "Bend ahead — follow the highlighted path."
-                                    : "Following your location",
+                      nav.approximate
+                        ? "Waiting for better location accuracy."
+                        : !nav.fresh
+                          ? "Waiting for a fresh, accurate GPS location."
+                          : nav.rerouting
+                            ? "Updating your route…"
+                            : nav.routeError
+                              ? "Could not update the route. Follow local guidance; retrying when location updates."
+                              : nav.offRoute
+                                ? "You are away from the planned route."
+                                : !following
+                                  ? "Map moved manually. Recenter to follow again."
+                                  : nav.near
+                                    ? center?.id
+                                      ? "Approaching the evacuation center."
+                                      : "Approaching your destination."
+                                    : nav.bend !== null
+                                      ? "Bend ahead — follow the highlighted path."
+                                      : "Following your location",
                     )}
                   </p>
                   {nav.heading === null && (
@@ -353,12 +516,25 @@ export function EvacuationNavigation({
                       <Compass size={17} />
                       {t(headingUp ? "Heading up" : "North up")}
                     </button>
-                    <button type="button" onClick={nav.stop}>
-                      <Square size={16} />
-                      {t("Stop Navigation")}
-                    </button>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  className="navigation-stop"
+                  onClick={() => {
+                    nav.stop();
+                    requestAnimationFrame(() => {
+                      document
+                        .querySelector<HTMLButtonElement>(
+                          "#navigation-start-prompt button:not(:disabled)",
+                        )
+                        ?.focus({ preventScroll: true });
+                    });
+                  }}
+                >
+                  <Square size={14} fill="currentColor" aria-hidden="true" />
+                  {t("Stop Navigation")}
+                </button>
               </>
             )}
           </section>

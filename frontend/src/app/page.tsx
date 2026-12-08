@@ -1,13 +1,17 @@
 "use client";
 import {
+  AssistanceProvider,
+  AssistanceRequestShortcut,
+} from "@/components/assistance/AssistanceProvider";
+import {
   useLanguage,
   LanguageProvider,
   LanguageToggle,
 } from "@/components/LanguageProvider";
+import { PublicStatus } from "@/components/PublicStatus";
 import { LocationRecovery } from "@/components/LocationRecovery";
-import { ShelterSupplies } from "@/components/map/ShelterSupplies";
+import mobileStyles from "./PublicMobile.module.css";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   MapPin,
@@ -16,24 +20,21 @@ import {
   Building2,
   ShieldAlert,
   ArrowRight,
-  Users,
-  X,
-  Phone,
 } from "lucide-react";
-import {
-  FloodIcon as Droplet,
-  FireIcon as Flame,
-  EarthquakeIcon as Activity,
-} from "@/components/ui/HazardIcons";
 import { Brand } from "@/components/ui/Brand";
-import { MobileNavigation } from "@/components/ui/MobileNavigation";
 import { EmergencyContact } from "@/components/ui/EmergencyContact";
 import { AssistancePrompt } from "@/components/map/AssistancePrompt";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { MapLegend } from "@/components/map/MapLegend";
 import { PlaceSearch } from "@/components/map/PlaceSearch";
 import type { PlaceResult } from "@/lib/placeSearch";
 import { RouteDetails } from "@/components/map/RouteDetails";
+import {
+  HazardReports,
+  type HazardMapFocus,
+} from "@/components/map/HazardReports";
+import { CenterDirectory } from "@/components/map/CenterDirectory";
+import { CenterDetails } from "@/components/map/CenterDetails";
+import { PublicSkeleton } from "@/components/map/PublicSkeleton";
 import { RouteSheet, type SheetState } from "@/components/map/RouteSheet";
 import {
   estimatedTravelTime,
@@ -44,6 +45,11 @@ import { TravelModeSelector } from "@/components/map/TravelModeSelector";
 import { useDestinationLabel } from "@/hooks/useDestinationLabel";
 import type { DestinationLabel } from "@/lib/reverseGeocoding";
 import { useGeolocation } from "@/hooks/useGeolocation";
+import { supabase } from "@/lib/supabaseClient";
+import {
+  watchPublicRouting,
+  publicRoutingSignature,
+} from "@/lib/publicRoutingSync";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import {
   readRouteSelection,
@@ -57,6 +63,7 @@ import {
   getOfflinePackage,
   type OfflineStatus,
 } from "@/lib/offline/routing";
+import { watchOfflinePreparation } from "@/lib/offline/autoPrepare";
 import { fetchWithCache } from "@/lib/offline/sync";
 import {
   cacheEvacuationCenters,
@@ -96,11 +103,7 @@ const Map = dynamic(
   },
   {
     ssr: false,
-    loading: () => (
-      <div className="flex h-full w-full items-center justify-center bg-slate-100 text-sm text-slate-500">
-        Loading map…
-      </div>
-    ),
+    loading: () => <PublicSkeleton kind="map" />,
   },
 );
 
@@ -119,47 +122,120 @@ type ActiveResult =
   | null;
 
 export default function Home() {
+  const geolocation = useGeolocation();
   return (
     <LanguageProvider>
-      <PublicHome />
+      <AssistanceProvider geolocation={geolocation}>
+        <PublicHome geolocation={geolocation} />
+      </AssistanceProvider>
     </LanguageProvider>
   );
 }
 
-function PublicHome() {
+function PublicHome({
+  geolocation,
+}: {
+  geolocation: ReturnType<typeof useGeolocation>;
+}) {
   const { t } = useLanguage();
   const [panel, setPanel] = useState<"map" | "centers" | "hazards">("map");
+  const [hazardFocus, setHazardFocus] = useState<HazardMapFocus | null>(null);
   const [sheetState, setSheetState] = useState<SheetState>("collapsed");
   const [travelMode, setTravelMode] = useState<TravelMode>("walking");
   const [selectedCenter, setSelectedCenter] = useState<EvacuationCenter | null>(
     null,
   );
+  const [centerQuery, setCenterQuery] = useState("");
+  const [acceptingOnly, setAcceptingOnly] = useState(false);
+  const detailsRef = useRef<HTMLDivElement>(null);
+  const directoryReturn = useRef({ scrollTop: 0, centerId: "" });
+  const pendingPanelFocus = useRef<"center" | "directory" | "map" | null>(null);
+
+  useEffect(() => {
+    if (!pendingPanelFocus.current) return;
+    const frame = requestAnimationFrame(() => {
+      const target = pendingPanelFocus.current;
+      pendingPanelFocus.current = null;
+      const scroll = detailsRef.current;
+      if (target === "center") {
+        if (scroll) scroll.scrollTop = 0;
+        document
+          .getElementById("selected-center-title")
+          ?.focus({ preventScroll: true });
+      } else if (target === "directory") {
+        if (scroll) {
+          scroll.scrollTop = directoryReturn.current.scrollTop;
+          const row = [
+            ...scroll.querySelectorAll<HTMLButtonElement>("[data-center-id]"),
+          ].find(
+            (item) =>
+              item.dataset.centerId === directoryReturn.current.centerId,
+          );
+          (
+            row ??
+            scroll.querySelector<HTMLInputElement>('input[type="search"]')
+          )?.focus({ preventScroll: true });
+          if (row) {
+            const bounds = scroll.getBoundingClientRect();
+            const item = row.getBoundingClientRect();
+            if (item.top < bounds.top)
+              scroll.scrollTop += item.top - bounds.top;
+            else if (item.bottom > bounds.bottom)
+              scroll.scrollTop += item.bottom - bounds.bottom;
+          } else {
+            scroll.scrollTop = 0;
+          }
+        }
+      } else if (target === "map") {
+        document
+          .querySelector<HTMLElement>(".map-workspace")
+          ?.focus({ preventScroll: true });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [panel, selectedCenter?.id, sheetState]);
   const [searchSelection, setSearchSelection] = useState<PlaceResult | null>(
     null,
   );
-  const geolocation = useGeolocation();
   const isOnline = useOnlineStatus();
   const [offlineStatus, setOfflineStatus] = useState<OfflineStatus>({
     state: "checking",
   });
   const [offlineRetry, setOfflineRetry] = useState(0);
-  const canRoute = isOnline || offlineStatus.state === "ready";
+  const [recheckingHazards, setRecheckingHazards] = useState(false);
+  const recheckPending = useRef(false);
+  const recheckReady = useRef(false);
+  const [hazardRevision, setHazardRevision] = useState(0);
+  const offlineStaleSince = useRef(0);
+  const [offlineHazardsStale, setOfflineHazardsStale] = useState(false);
+  const canRoute =
+    isOnline || (offlineStatus.state === "ready" && !offlineHazardsStale);
   useEffect(() => {
-    let cancelled = false;
     const update = (status: OfflineStatus) => {
-      if (!cancelled) setOfflineStatus(status);
+      setOfflineStatus(status);
+      if (
+        status.state === "ready" &&
+        status.updatedAt &&
+        Date.parse(status.updatedAt) >= offlineStaleSince.current &&
+        !status.message?.includes("Update failed")
+      )
+        setOfflineHazardsStale(false);
     };
-    void prepareOfflineRouting(isOnline, offlineRetry > 0, update).then(update);
-    return () => {
-      cancelled = true;
-    };
-  }, [isOnline, offlineRetry]);
+    return watchOfflinePreparation({
+      prepare: prepareOfflineRouting,
+      publish: update,
+    });
+  }, [offlineRetry]);
 
   const [destination, setDestination] = useState<{
     latitude: number;
     longitude: number;
   } | null>(null);
   const [centers, setCenters] = useState<EvacuationCenter[]>([]);
+  const [centersLoading, setCentersLoading] = useState(true);
+  const [hazardStatus, setHazardStatus] = useState<
+    "loading" | "available" | "unavailable"
+  >("loading");
   useEffect(() => {
     if (isOnline || offlineStatus.state !== "ready") return;
     let cancelled = false;
@@ -202,6 +278,9 @@ function PublicHome() {
   );
 
   function cancelRestore() {
+    recheckPending.current = false;
+    recheckReady.current = false;
+    setRecheckingHazards(false);
     pendingRestore.current = null;
     pendingNavigationResume.current = false;
     resumeCenterId.current = undefined;
@@ -238,94 +317,166 @@ function PublicHome() {
     setError(null);
     setLoading(null);
   }
-  // Oldest of the four data sources' timestamps — the most conservative
+  // Oldest of the data sources' timestamps — the most conservative
   // "as of" claim to show, and whether ANY of them came from cache rather
   // than a live fetch just now.
   const [dataAsOf, setDataAsOf] = useState<string | null>(null);
   const [usingCachedData, setUsingCachedData] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-    const timestamps: string[] = [];
-    let anyFromCache = false;
-
-    function record(result: {
-      source: "live" | "cache";
-      cachedAt: string | null;
-    }) {
-      if (result.source === "cache") anyFromCache = true;
-      if (result.cachedAt) timestamps.push(result.cachedAt);
+    let stopped = false;
+    function invalidateRoute() {
+      offlineStaleSince.current = Date.now();
+      setOfflineHazardsStale(true);
+      if (!routeIntent.current) return;
+      routeVersion.current++;
+      recheckPending.current = true;
+      recheckReady.current = false;
+      setRecheckingHazards(true);
+      setResult(null);
+      setLoading(null);
+      setError(null);
+      setAssistanceContext(null);
     }
-
-    async function loadAll() {
-      const [centersResult, floodResult, fireResult, earthquakeResult] =
-        await Promise.allSettled([
-          fetchWithCache(
-            fetchEvacuationCenters,
-            getCachedEvacuationCenters,
-            cacheEvacuationCenters,
-          ),
-          fetchWithCache(
-            fetchFloodReports,
-            getCachedFloodReports,
-            cacheFloodReports,
-          ),
-          fetchWithCache(
-            fetchFireIncidents,
-            getCachedFireIncidents,
-            cacheFireIncidents,
-          ),
-          fetchWithCache(
-            () => fetchEarthquakes().then((r) => r.events),
-            getCachedEarthquakeEvents,
-            cacheEarthquakeEvents,
-          ),
-        ]);
-
-      if (cancelled) return;
-
-      if (centersResult.status === "fulfilled") {
-        setCenters(centersResult.value.data);
-        record(centersResult.value);
-      }
-      if (floodResult.status === "fulfilled") {
-        setFloodReports(floodResult.value.data);
-        record(floodResult.value);
-      }
-      if (fireResult.status === "fulfilled") {
-        setFireIncidents(fireResult.value.data);
-        record(fireResult.value);
-      }
-      if (earthquakeResult.status === "fulfilled") {
-        setEarthquakeEvents(earthquakeResult.value.data);
-        record(earthquakeResult.value);
-      }
-
-      // Road impacts are small and only meaningful alongside events, so
-      // they piggyback on the network's success/failure rather than
-      // getting their own online/offline banner accounting.
-      try {
-        const { roadImpacts } = await fetchEarthquakes();
-        if (!cancelled) {
-          setEarthquakeRoadImpacts(roadImpacts);
-          cacheEarthquakeRoadImpacts(roadImpacts).catch(() => {});
+    async function loadAll(isCurrent: () => boolean) {
+      const earthquake = fetchEarthquakes();
+      const centerLoad = fetchWithCache(
+        fetchEvacuationCenters,
+        getCachedEvacuationCenters,
+        cacheEvacuationCenters,
+      ).then((centers) => {
+        // Shelter availability can go live while the hazard snapshot is pending.
+        if (centers.source === "live" && isCurrent()) {
+          setCenters(centers.data);
+          setCentersLoading(false);
         }
-      } catch {
-        const cached = await getCachedEarthquakeRoadImpacts().catch(() => null);
-        if (!cancelled && cached) setEarthquakeRoadImpacts(cached.data);
-      }
-
-      if (!cancelled) {
-        setUsingCachedData(anyFromCache);
-        if (timestamps.length > 0) {
-          setDataAsOf(timestamps.sort()[0]); // oldest — most conservative claim
-        }
-      }
+        return centers;
+      });
+      const hazardLoad = Promise.all([
+        fetchWithCache(
+          fetchFloodReports,
+          getCachedFloodReports,
+          cacheFloodReports,
+        ),
+        fetchWithCache(
+          fetchFireIncidents,
+          getCachedFireIncidents,
+          cacheFireIncidents,
+        ),
+        fetchWithCache(
+          () => earthquake.then((r) => r.events),
+          getCachedEarthquakeEvents,
+          cacheEarthquakeEvents,
+        ),
+        fetchWithCache(
+          () => earthquake.then((r) => r.roadImpacts),
+          getCachedEarthquakeRoadImpacts,
+          cacheEarthquakeRoadImpacts,
+        ),
+      ]);
+      const [centerResult, hazardResult] = await Promise.allSettled([
+        centerLoad,
+        hazardLoad,
+      ]);
+      if (centerResult.status === "rejected") throw centerResult.reason;
+      if (hazardResult.status === "rejected") throw hazardResult.reason;
+      const centers = centerResult.value;
+      const [floods, fires, events, impacts] = hazardResult.value;
+      const sources = [centers, floods, fires, events, impacts];
+      return {
+        fresh: sources.every((r) => r.source === "live"),
+        data: {
+          centers: centers.data,
+          floods: floods.data,
+          fires: fires.data,
+          events: events.data,
+          impacts: impacts.data,
+          cached: sources.some((r) => r.source === "cache"),
+          asOf:
+            sources
+              .flatMap((r) => (r.cachedAt ? [r.cachedAt] : []))
+              .sort()[0] ?? null,
+        },
+      };
     }
-
-    loadAll();
+    const sync = watchPublicRouting({
+      load: loadAll,
+      signature: (data) =>
+        publicRoutingSignature([
+          data.centers,
+          data.floods,
+          data.fires,
+          data.events,
+          data.impacts,
+        ]),
+      invalidate: invalidateRoute,
+      publish(data, changed) {
+        setCenters(data.centers);
+        setFloodReports(data.floods);
+        setFireIncidents(data.fires);
+        setEarthquakeEvents(data.events);
+        setEarthquakeRoadImpacts(data.impacts);
+        setUsingCachedData(data.cached);
+        setDataAsOf(data.asOf);
+        setCentersLoading(false);
+        setHazardStatus("available");
+        if (changed) {
+          recheckReady.current = true;
+          setOfflineRetry((value) => value + 1);
+          setHazardRevision((value) => value + 1);
+        }
+      },
+      failed() {
+        setCentersLoading(false);
+        setHazardStatus((status) =>
+          status === "available" ? status : "unavailable",
+        );
+        setUsingCachedData(true);
+        if (recheckPending.current) {
+          recheckReady.current = false;
+          setResult(null);
+          setLoading(null);
+          setSheetState("partial");
+          setError(
+            "Current road closures could not be verified. Please retry shortly.",
+          );
+          setRecheckingHazards(false);
+        }
+      },
+      available: () =>
+        navigator.onLine && document.visibilityState !== "hidden",
+      subscribe(changed, reconnect) {
+        const channel = supabase?.channel("public-routing-updates");
+        for (const table of [
+          "flood_reports",
+          "fire_incidents",
+          "earthquake_events",
+          "earthquake_road_impacts",
+          "evacuation_centers",
+        ])
+          channel?.on(
+            "postgres_changes",
+            { event: "*", schema: "public", table },
+            changed,
+          );
+        channel?.subscribe((status) => {
+          if (!stopped && status === "SUBSCRIBED") reconnect();
+        });
+        return () => {
+          if (channel) void supabase?.removeChannel(channel);
+        };
+      },
+    });
+    const reconnect = () => sync.reconnect();
+    window.addEventListener("online", reconnect);
+    window.addEventListener("focus", reconnect);
+    document.addEventListener("visibilitychange", reconnect);
     return () => {
-      cancelled = true;
+      stopped = true;
+      sync.stop();
+      window.removeEventListener("online", reconnect);
+      window.removeEventListener("focus", reconnect);
+      document.removeEventListener("visibilitychange", reconnect);
     };
   }, []);
 
@@ -340,8 +491,6 @@ function PublicHome() {
             ? t("Location unavailable")
             : t("Location unavailable");
 
-  const blockedFloodCount = floodReports.filter((r) => r.roadImpassable).length;
-  const passableFloodCount = floodReports.length - blockedFloodCount;
   const showOfflineBanner = !isOnline || usingCachedData;
 
   async function handleFindRoute(
@@ -507,17 +656,78 @@ function PublicHome() {
     else void handleFindRoute();
   });
 
+  useEffect(() => {
+    if (!recheckPending.current || !recheckReady.current) return;
+    // Returning from Home restarts GPS acquisition. A verified hazard snapshot
+    // can arrive first: keep navigation paused until a fresh fix is available.
+    // A GPS update must not consume a recheck before hazards are verified either.
+    if (
+      isOnline &&
+      routeIntent.current &&
+      (geolocation.status !== "active" ||
+        !geolocation.position ||
+        (navigationActive && !usableFix(geolocation.position, Date.now())))
+    )
+      return;
+    recheckPending.current = false;
+    recheckReady.current = false;
+    if (!isOnline || !geolocation.position || !routeIntent.current) {
+      setRecheckingHazards(false);
+      setResult(null);
+      setSheetState("partial");
+      setError(
+        "Current road closures could not be verified. Please retry shortly.",
+      );
+      return;
+    }
+    const task =
+      navigationActive && destination
+        ? handleFindRoute(travelMode, false, true)
+        : routeIntent.current === "evacuation"
+          ? handleFindEvacuationCenter(travelMode)
+          : handleFindRoute(travelMode);
+    const version = routeVersion.current;
+    setRecheckingHazards(true);
+    void task.finally(() => {
+      if (version === routeVersion.current) setRecheckingHazards(false);
+    });
+  }, [
+    hazardRevision,
+    geolocation.position,
+    geolocation.status,
+    isOnline,
+    navigationActive,
+  ]);
+
   const activeRoutePoints =
     result && (resultMode === travelMode || navigationActive)
       ? result.data.route
       : null;
 
   const routingDisabledReason = !canRoute
-    ? t("Connect once to download offline routing data.")
+    ? t(
+        offlineHazardsStale
+          ? "Saved hazards need updating. Connect to verify road closures."
+          : "Connect once to download offline routing data.",
+      )
     : null;
 
-  const recommendedCenter =
+  const routeRecommendation =
     result?.kind === "evacuation" ? result.data.recommendedCenter : undefined;
+  const listedRecommendation = routeRecommendation
+    ? centers.find((center) => center.id === routeRecommendation.id)
+    : undefined;
+  const recommendedCenter =
+    listedRecommendation &&
+    routeRecommendation &&
+    Date.parse(listedRecommendation.updatedAt) >=
+      Date.parse(routeRecommendation.updatedAt)
+      ? listedRecommendation
+      : routeRecommendation;
+  const displayedCenter = selectedCenter
+    ? (centers.find((center) => center.id === selectedCenter.id) ??
+      selectedCenter)
+    : null;
   const lookedUpDestination = useDestinationLabel(
     destination,
     centers,
@@ -545,27 +755,93 @@ function PublicHome() {
     panel === "hazards"
       ? t("Hazard information")
       : panel === "centers"
-        ? (selectedCenter?.name ?? t("Evacuation centers"))
+        ? (displayedCenter?.name ?? t("Evacuation centers"))
         : (routeLabel?.title ?? t("Plan your route"));
   const travelTime = result
     ? estimatedTravelTime(result.data.distance, resultMode)
     : null;
-  const sheetSummary = loading
-    ? t("Calculating your route…")
-    : error
-      ? t("Unable to calculate a route.")
-      : panel === "map" && result
-        ? `${result.data.source === "offline" ? t("Offline route") + " · " : ""}${(result.data.distance / 1000).toFixed(1)} km${travelTime ? ` · ${travelTime}` : ""} · ${t("Route risk")}: ${t((result.data.riskLevel ?? "UNKNOWN").replaceAll("_", " "))}`
-        : panel === "map"
-          ? `${t(TRAVEL_MODES[travelMode].label)} · ${t("Tap for travel options")}`
-          : panel === "centers"
-            ? t("Capacity, supplies and contact details")
-            : t("Reported conditions and verified road impacts.");
+  const sheetSummary =
+    panel === "map" && loading
+      ? t("Calculating your route…")
+      : panel === "map" && error
+        ? t("Unable to calculate a route.")
+        : panel === "map" && result
+          ? `${result.data.source === "offline" ? t("Offline route") + " · " : ""}${(result.data.distance / 1000).toFixed(1)} km${travelTime ? ` · ${travelTime}` : ""} · ${t("Route risk")}: ${t((result.data.riskLevel ?? "UNKNOWN").replaceAll("_", " "))}`
+          : panel === "map"
+            ? `${t(TRAVEL_MODES[travelMode].label)} · ${t("Tap for travel options")}`
+            : panel === "centers"
+              ? t("Capacity and contact details")
+              : t("Reported conditions and verified road impacts.");
 
-  const displayedCenter =
-    selectedCenter ??
-    (result?.kind === "evacuation" ? result.data.recommendedCenter : null);
+  const selectedCenterRoute =
+    result && displayedCenter && routeCenter?.id === displayedCenter.id
+      ? { result, label: routeLabel, travelMode: resultMode }
+      : undefined;
+
+  function openCenterDetails(center: EvacuationCenter) {
+    if (panel === "centers" && !selectedCenter) {
+      directoryReturn.current.scrollTop = detailsRef.current?.scrollTop ?? 0;
+    }
+    directoryReturn.current.centerId = center.id;
+    pendingPanelFocus.current = "center";
+    setSelectedCenter(center);
+    setPanel("centers");
+    setSheetState("expanded");
+  }
+
+  function backToCenters() {
+    pendingPanelFocus.current = "directory";
+    setSelectedCenter(null);
+    setPanel("centers");
+    setSheetState("expanded");
+  }
+
+  function backToMap() {
+    if (panel === "centers" && !selectedCenter) {
+      directoryReturn.current.scrollTop = detailsRef.current?.scrollTop ?? 0;
+    }
+    pendingPanelFocus.current = "map";
+    setPanel("map");
+    setSheetState("collapsed");
+  }
+
+  function useCenterAsDestination() {
+    if (
+      !displayedCenter ||
+      displayedCenter.status === "FULL" ||
+      displayedCenter.status === "CLOSED"
+    )
+      return;
+    if (selectedCenterRoute) {
+      backToMap();
+      return;
+    }
+    cancelRestore();
+    const point = {
+      latitude: displayedCenter.latitude,
+      longitude: displayedCenter.longitude,
+    };
+    saveRouteSelection({ destination: point, travelMode, intent: null });
+    routeVersion.current += 1;
+    routeIntent.current = null;
+    setDestination(point);
+    setSearchSelection({
+      id: `center-${displayedCenter.id}`,
+      ...point,
+      label: {
+        title: displayedCenter.name,
+        subtitle: displayedCenter.address,
+        source: "center",
+      },
+    });
+    setResult(null);
+    setError(null);
+    setAssistanceContext(null);
+    setLoading(null);
+    backToMap();
+  }
   const emergencyContactProps = {
+    travelMode,
     position: geolocation.position,
     routingUnavailable: !geolocation.position
       ? t("Enable location access to find a route")
@@ -582,80 +858,112 @@ function PublicHome() {
     },
   };
   const choosePanel = (value: "map" | "centers" | "hazards") => {
+    if (panel === "centers" && !selectedCenter) {
+      directoryReturn.current.scrollTop = detailsRef.current?.scrollTop ?? 0;
+    }
+    pendingPanelFocus.current =
+      value === "map"
+        ? "map"
+        : value === "centers"
+          ? selectedCenter
+            ? "center"
+            : "directory"
+          : null;
     setPanel(value);
-    setSheetState(value === "map" ? "collapsed" : "partial");
+    setSheetState(value === "map" ? "collapsed" : "expanded");
   };
 
-  const routeButtons = (
+  const browsingCenter = panel === "centers" && !!displayedCenter;
+  const centerNotAccepting =
+    browsingCenter &&
+    (displayedCenter?.status === "FULL" ||
+      displayedCenter?.status === "CLOSED");
+  const collapsedModeHint =
+    panel === "map" && destination && sheetState === "collapsed"
+      ? t(TRAVEL_MODES[travelMode].label)
+      : null;
+  const planningRoute =
+    panel === "map" &&
+    !destination &&
+    !result &&
+    !error &&
+    !loading &&
+    !restoring &&
+    !navigationActive;
+  const actionHint = browsingCenter
+    ? centerNotAccepting
+      ? t("This center is not accepting arrivals. Choose another center.")
+      : null
+    : !geolocation.position
+      ? t("Enable location access to find a route")
+      : (routingDisabledReason ??
+        (planningRoute
+          ? t("Choose a center or search the map to set your destination.")
+          : collapsedModeHint));
+
+  const renderRouteButtons = (hintId: string) => (
     <>
-      <button
-        type="button"
-        className="primary-button"
-        disabled={
-          !destination || !geolocation.position || loading !== null || !canRoute
-        }
-        onClick={() => {
-          setPanel("map");
-          setSheetState("collapsed");
-          handleFindRoute();
-        }}
-      >
-        {loading === "route" ? t("Calculating…") : t("Find safer route")}
-        <ArrowRight size={18} />
-      </button>
-      <button
-        type="button"
-        className="secondary-button"
-        disabled={!geolocation.position || loading !== null || !canRoute}
-        onClick={() => {
-          setSelectedCenter(null);
-          setPanel("map");
-          setSheetState("collapsed");
-          handleFindEvacuationCenter();
-        }}
-      >
-        <Building2 size={18} />
-        {loading === "evacuation"
-          ? t("Searching…")
-          : t("Find evacuation center")}
-      </button>
+      {browsingCenter ? (
+        <button
+          type="button"
+          className="primary-button center-route-button"
+          disabled={!!centerNotAccepting}
+          aria-describedby={actionHint ? hintId : undefined}
+          onClick={useCenterAsDestination}
+        >
+          <MapPin size={18} aria-hidden="true" />
+          {t("Use as destination")}
+        </button>
+      ) : (
+        <>
+          {panel === "map" && (
+            <button
+              type="button"
+              className="primary-button"
+              disabled={
+                !destination ||
+                !geolocation.position ||
+                loading !== null ||
+                recheckingHazards ||
+                !canRoute
+              }
+              aria-describedby={actionHint ? hintId : undefined}
+              onClick={() => {
+                setPanel("map");
+                setSheetState("collapsed");
+                handleFindRoute();
+              }}
+            >
+              {loading === "route" ? t("Calculating…") : t("Find safer route")}
+              <ArrowRight size={18} />
+            </button>
+          )}
+          <button
+            type="button"
+            className={panel === "map" ? "secondary-button" : "primary-button"}
+            disabled={
+              !geolocation.position ||
+              loading !== null ||
+              recheckingHazards ||
+              !canRoute
+            }
+            aria-describedby={actionHint ? hintId : undefined}
+            onClick={() => {
+              setSelectedCenter(null);
+              setPanel("map");
+              setSheetState("collapsed");
+              handleFindEvacuationCenter();
+            }}
+          >
+            <Building2 size={18} />
+            {loading === "evacuation"
+              ? t("Searching…")
+              : t("Find evacuation center")}
+          </button>
+        </>
+      )}
     </>
   );
-  const hazardOverview = (
-    <div className="hazard-strip">
-      <button onClick={() => choosePanel("hazards")}>
-        <Droplet className="flood-color" size={24} />
-        <span>
-          <strong>{t("Flood")}</strong>
-          <small>
-            {t("{count} reports · {blocked} blocked", {
-              count: floodReports.length,
-              blocked: blockedFloodCount,
-            })}
-          </small>
-        </span>
-      </button>
-      <button onClick={() => choosePanel("hazards")}>
-        <Flame className="fire-color" size={24} />
-        <span>
-          <strong>{t("Fire")}</strong>
-          <small>
-            {t("{count} incidents loaded", { count: fireIncidents.length })}
-          </small>
-        </span>
-      </button>
-      <button onClick={() => choosePanel("hazards")}>
-        <Activity className="earthquake-color" size={24} />
-        <span>
-          <strong>{t("Earthquake")}</strong>
-          <small>
-            {t("{count} events loaded", { count: earthquakeEvents.length })}
-          </small>
-        </span>
-      </button>
-    </div>
-  );
-
   const travelModeSelector = (
     <TravelModeSelector
       value={travelMode}
@@ -705,7 +1013,7 @@ function PublicHome() {
   );
 
   return (
-    <main className={`public-app public-view-${panel}`}>
+    <main className={`public-app public-view-${panel} ${mobileStyles.mobile}`}>
       <header className="app-header">
         <h1>
           <Brand />
@@ -718,12 +1026,12 @@ function PublicHome() {
         <span className="city-label">
           <MapPin size={16} /> Santa Rosa, Laguna
         </span>
-        <Link href="/admin/login" className="admin-link">
-          {t("Admin sign in")}
-          <ArrowRight size={15} />
-        </Link>
         <LanguageToggle />
-        <MobileNavigation activeSection={panel} onSelect={choosePanel} />
+        <PublicStatus
+          location={geolocation}
+          onRetryLocation={geolocation.retry}
+        />
+        <LanguageToggle compact />
         <EmergencyContact {...emergencyContactProps} />
       </header>
       {showOfflineBanner && (
@@ -736,52 +1044,10 @@ function PublicHome() {
           </span>
         </div>
       )}
-      <details
-        className="offline-readiness"
-        open={offlineStatus.state !== "ready"}
-      >
-        <summary>
-          <strong role="status">
-            {offlineStatus.state === "ready"
-              ? t(
-                  process.env.NODE_ENV !== "production"
-                    ? "Offline ready for this session"
-                    : offlineStatus.mapReady
-                      ? "Offline maps and routes ready"
-                      : "Offline routes ready",
-                )
-              : offlineStatus.state === "downloading" ||
-                  offlineStatus.state === "checking"
-                ? t("Preparing offline routing… Keep the app open.")
-                : t("Offline routing is not ready.")}
-          </strong>
-        </summary>
-        <div className="offline-readiness-details">
-          <span className="offline-readiness-copy">
-            {offlineStatus.updatedAt && (
-              <small title={new Date(offlineStatus.updatedAt).toLocaleString()}>
-                {t("Saved {time}", { time: timeAgo(offlineStatus.updatedAt) })}
-              </small>
-            )}
-            {offlineStatus.message && <span>{t(offlineStatus.message)}</span>}
-          </span>
-          {isOnline &&
-            offlineStatus.state !== "downloading" &&
-            offlineStatus.state !== "checking" && (
-              <button
-                type="button"
-                onClick={() => setOfflineRetry((value) => value + 1)}
-              >
-                {t(
-                  offlineStatus.state === "ready"
-                    ? "Update offline data"
-                    : "Retry download",
-                )}
-              </button>
-            )}
-        </div>
-      </details>
-      <LocationRecovery location={geolocation} onRetry={geolocation.retry} />
+      <div className={mobileStyles.desktopLocationRecovery}>
+        <LocationRecovery location={geolocation} onRetry={geolocation.retry} />
+      </div>
+      <AssistanceRequestShortcut />
       <div className="public-workspace">
         <nav className="navigation-rail" aria-label={t("Map views")}>
           <button
@@ -814,6 +1080,7 @@ function PublicHome() {
         <section
           className="map-workspace"
           aria-label={t("Santa Rosa evacuation map")}
+          tabIndex={-1}
         >
           <PlaceSearch
             centers={centers}
@@ -843,23 +1110,27 @@ function PublicHome() {
               setSheetState("collapsed");
             }}
           />
-          <div className="desktop-hazard-overview">{hazardOverview}</div>
           <div className="map-canvas">
             <Map
               navigationCenter={routeCenter}
               travelMode={travelMode}
               onNavigationRoute={(data) => {
+                if (recheckPending.current || recheckingHazards) return;
                 setResult({ kind: "route", data });
                 setResultMode(travelMode);
               }}
               onNavigationStart={() => {
+                setHazardFocus(null);
                 setNavigationActive(true);
+                resumeCenterId.current = routeCenter?.id;
                 setRouteNavigation(true, routeCenter?.id);
                 setPanel("map");
                 setSheetState("collapsed");
               }}
               resumeNavigation={resumeNavigation}
-              navigationRouteUpdating={navigationActive && loading !== null}
+              navigationRouteUpdating={
+                recheckingHazards || (navigationActive && loading !== null)
+              }
               onNavigationResumeHandled={() => setResumeNavigation(false)}
               onNavigationEnd={() => {
                 setNavigationActive(false);
@@ -877,18 +1148,19 @@ function PublicHome() {
               destination={destination}
               destinationLabel={destinationName.label?.title}
               searchFocus={searchSelection}
+              hazardFocus={hazardFocus}
+              previewCenter={panel === "centers" ? displayedCenter : null}
               onClearDestination={clearDestination}
               route={activeRoutePoints}
+              destinationApproach={
+                activeRoutePoints ? result?.data.destinationApproach : undefined
+              }
               centers={centers}
               floodReports={floodReports}
               fireIncidents={fireIncidents}
               earthquakeEvents={earthquakeEvents}
               earthquakeRoadImpacts={earthquakeRoadImpacts}
-              onSelectCenter={(center) => {
-                setSelectedCenter(center);
-                setPanel("centers");
-                setSheetState("partial");
-              }}
+              onSelectCenter={openCenterDetails}
               onMapClick={(latitude, longitude) => {
                 cancelRestore();
                 saveRouteSelection({
@@ -920,117 +1192,141 @@ function PublicHome() {
                 placement="floating"
                 {...emergencyContactProps}
               />
+            </div>
+            <div className="map-legend-control">
               <MapLegend />
             </div>
           </div>
         </section>
         <RouteSheet
-          mobileTravelMode={travelModeSelector}
+          activeView={panel}
+          onViewChange={choosePanel}
+          onBackToMap={backToMap}
+          detailsRef={detailsRef}
+          compactDetails={planningRoute}
+          mobileTravelMode={
+            panel === "map" && (sheetState !== "collapsed" || navigationActive)
+              ? travelModeSelector
+              : undefined
+          }
           state={sheetState}
           onChange={setSheetState}
           title={sheetTitle}
           summary={sheetSummary}
           hideDetails={panel === "map" && !!error}
           onClearDestination={
-            destination || restoring || result ? clearDestination : undefined
+            panel !== "hazards" && (destination || restoring || result)
+              ? clearDestination
+              : undefined
           }
           mobileActions={
             <>
-              {routeButtons}
-              <p className="mobile-routing-hint" role="status">
-                {routingDisabledReason ??
-                  (!geolocation.position
-                    ? locationLabel
-                    : !destination
-                      ? t("Tap the map to set your destination.")
-                      : t(TRAVEL_MODES[travelMode].label))}
-              </p>
+              {recheckingHazards && (
+                <p className="mobile-routing-hint" role="status">
+                  {t("Checking route against updated hazards...")}
+                </p>
+              )}
+              {renderRouteButtons("mobile-destination-hint")}
+              {actionHint && (
+                <p
+                  className="mobile-routing-hint"
+                  id="mobile-destination-hint"
+                  role="status"
+                >
+                  {actionHint}
+                </p>
+              )}
+            </>
+          }
+          desktopActions={
+            <>
+              {panel === "map" && (
+                <div className="desktop-travel-mode">{travelModeSelector}</div>
+              )}
+              {recheckingHazards && (
+                <p className="desktop-routing-hint" role="status">
+                  {t("Checking route against updated hazards...")}
+                </p>
+              )}
+              <div className="sheet-primary-actions">
+                {renderRouteButtons("desktop-destination-hint")}
+              </div>
+              {actionHint && (
+                <p
+                  className="desktop-routing-hint"
+                  id="desktop-destination-hint"
+                  role="status"
+                >
+                  {actionHint}
+                </p>
+              )}
             </>
           }
           actions={
             <>
-              <div
-                className={`route-actions${destination ? " has-destination" : ""}${error ? " has-route-error" : ""}`}
-              >
-                {restoring && (
-                  <p role="status">
-                    {!canRoute
-                      ? t(
-                          "Saved selection restored. Connect to the internet to recalculate.",
-                        )
-                      : pendingNavigationResume.current
-                        ? t(
-                            "Resuming navigation. Waiting for a fresh, accurate location.",
-                          )
-                        : t(
-                            "Saved selection restored. Waiting for location access to recalculate.",
-                          )}
-                  </p>
-                )}
-                {error && (
-                  <section
-                    className="route-emergency-help"
-                    aria-label={t("Emergency assistance")}
+              {panel === "map" &&
+                (restoring ||
+                  error ||
+                  (result && resultMode !== travelMode) ||
+                  (destinationName.loading && !recommendedCenter)) && (
+                  <div
+                    className={`route-actions${destination ? " has-destination" : ""}${error ? " has-route-error" : ""}`}
                   >
-                    <p className="error-message" role="alert">
-                      {error.startsWith("No ")
-                        ? t("No route found for {mode}.", {
-                            mode: t(TRAVEL_MODES[travelMode].label),
-                          })
-                        : t("Unable to calculate a route.")}
-                    </p>
-                    {assistanceContext && (
-                      <AssistancePrompt
-                        key={routeVersion.current}
-                        context={assistanceContext}
-                      />
+                    {restoring && (
+                      <p role="status">
+                        {!canRoute
+                          ? t(
+                              "Saved selection restored. Connect to the internet to recalculate.",
+                            )
+                          : pendingNavigationResume.current
+                            ? t(
+                                "Resuming navigation. Waiting for a fresh, accurate location.",
+                              )
+                            : t(
+                                "Saved selection restored. Waiting for location access to recalculate.",
+                              )}
+                      </p>
                     )}
-                    <button
-                      type="button"
-                      className="emergency-contact-button"
-                      disabled
-                      aria-describedby="emergency-contact-pending"
-                    >
-                      <Phone size={18} aria-hidden="true" />
-                      {t("Emergency contact")}
-                    </button>
-                    <p id="emergency-contact-pending">
-                      {t(
-                        "CDRRMO number pending verification. Calling unavailable.",
-                      )}
-                    </p>
-                    <details className="route-failure-details">
-                      <summary>{t("Details")}</summary>
-                      <p>{error}</p>
-                    </details>
-                  </section>
+                    {error && (
+                      <section
+                        className="route-emergency-help"
+                        aria-label={t("Emergency assistance")}
+                      >
+                        <p className="error-message" role="alert">
+                          {error.startsWith("No ")
+                            ? t("No route found for {mode}.", {
+                                mode: t(TRAVEL_MODES[travelMode].label),
+                              })
+                            : t("Unable to calculate a route.")}
+                        </p>
+                        {assistanceContext && (
+                          <AssistancePrompt
+                            key={routeVersion.current}
+                            context={assistanceContext}
+                          />
+                        )}
+                        <EmergencyContact
+                          placement="route"
+                          {...emergencyContactProps}
+                        />
+                        <details className="route-failure-details">
+                          <summary>{t("Details")}</summary>
+                          <p>{error}</p>
+                        </details>
+                      </section>
+                    )}
+                    {destinationName.loading && !recommendedCenter && (
+                      <p role="status">{t("Finding place name…")}</p>
+                    )}
+                  </div>
                 )}
-                <div className="desktop-travel-mode">{travelModeSelector}</div>
-                {routingDisabledReason && <p>{routingDisabledReason}</p>}
-                {!destination && !result && (
-                  <p>{t("Tap the map to set your destination.")}</p>
-                )}
-                {destinationName.loading && !recommendedCenter && (
-                  <p role="status">{t("Finding place name…")}</p>
-                )}
-                <div className="desktop-route-buttons">{routeButtons}</div>
-                {!geolocation.position && (
-                  <p className="location-help">
-                    {locationLabel}.{" "}
-                    {t("Enable location access to calculate a route.")}
-                  </p>
-                )}
-              </div>
-              {panel === "hazards" && (
-                <Link href="/admin/login" className="mobile-staff-access">
-                  {t("Staff access · Admin sign in")}
-                </Link>
-              )}
             </>
           }
         >
-          <div className="mobile-hazard-overview">{hazardOverview}</div>
-          {loading && (
+          {panel === "map" && loading && !result && (
+            <PublicSkeleton kind="route" />
+          )}
+          {panel === "map" && loading && result && (
             <p role="status" className="route-update-status">
               {t("Updating route for {mode}…", {
                 mode: t(TRAVEL_MODES[travelMode].label),
@@ -1057,242 +1353,47 @@ function PublicHome() {
               {routeLabel.subtitle && <p>{routeLabel.subtitle}</p>}
             </section>
           )}
-          <div
-            className={`panel-heading ${panel === "map" && (result || destination) ? "route-intro" : ""}`}
-          >
-            <span className="eyebrow">SANTA ROSA · LAGUNA</span>
-            <h2>
-              {panel === "hazards"
-                ? t("Hazard information")
-                : panel === "centers"
-                  ? t("Evacuation centers")
-                  : result
-                    ? t("Your route")
-                    : t("Find your way to safety")}
-            </h2>
-            <p>
-              {panel === "hazards"
-                ? t("Reported conditions and verified road impacts.")
-                : panel === "centers"
-                  ? t(
-                      "Choose a center to review capacity, supplies, and location.",
-                    )
-                  : t(
-                      "Choose a point on the map or find a recommended evacuation center.",
-                    )}
-            </p>
-          </div>
-          {panel === "map" && !destination && !result && !error && (
-            <div className="route-onboarding">
-              <span className="route-onboarding-icon">
-                <MapPin size={22} aria-hidden="true" />
-              </span>
-              <div>
-                <strong>{t("Where do you need to go?")}</strong>
-                <p>
-                  {t(
-                    "Search above or tap the map. No destination? Find an evacuation center below.",
-                  )}
-                </p>
-              </div>
-            </div>
-          )}
           {panel === "hazards" && (
-            <section className="hazard-details">
-              <div className="info-notice">
-                {t(
-                  "Loaded reports are not an all-clear. Conditions can change; follow local emergency guidance.",
-                )}
-              </div>
-              <h3>
-                <Droplet size={18} /> {t("Flood reports")}
-              </h3>
-              <p>
-                {t(
-                  "{blocked} blocked road reports · {passable} passable flood reports",
-                  { blocked: blockedFloodCount, passable: passableFloodCount },
-                )}
-              </p>
-              {floodReports.map((report) => (
-                <article className="record-card" key={report.id}>
-                  <strong>
-                    {t(report.severity)} {t("Flood")}
-                  </strong>
-                  <span>
-                    {report.roadImpassable
-                      ? t("Road blocked")
-                      : t("Road passable")}{" "}
-                    · {report.roadId}
-                  </span>
-                  {report.notes && <p>{report.notes}</p>}
-                </article>
-              ))}
-              <h3>
-                <Flame size={18} /> {t("Fire incidents")}
-              </h3>
-              {fireIncidents.length === 0 && (
-                <p>{t("No fire incidents loaded.")}</p>
-              )}
-              {fireIncidents.map((incident) => (
-                <article className="record-card" key={incident.id}>
-                  <strong>
-                    {t(incident.severity)} {t("Fire")}
-                  </strong>
-                  <span>
-                    {incident.radiusMeters} m radius ·{" "}
-                    {incident.confirmedBlockedRoadIds.length}{" "}
-                    {t("confirmed blocked roads")}
-                  </span>
-                  {incident.notes && <p>{incident.notes}</p>}
-                </article>
-              ))}
-              <h3>
-                <Activity size={18} /> {t("Earthquake events")}
-              </h3>
-              {earthquakeEvents.length === 0 && (
-                <p>{t("No earthquake events loaded.")}</p>
-              )}
-              {earthquakeEvents.map((event) => (
-                <article className="record-card" key={event.id}>
-                  <strong>
-                    M{event.magnitude.toFixed(1)} · {event.status}
-                  </strong>
-                  <span>
-                    {
-                      earthquakeRoadImpacts.filter(
-                        (impact) => impact.earthquakeEventId === event.id,
-                      ).length
-                    }{" "}
-                    {t("verified road impacts")}
-                  </span>
-                  <span>{new Date(event.occurredAt).toLocaleString()}</span>
-                </article>
-              ))}
-            </section>
+            <HazardReports
+              floods={floodReports}
+              fires={fireIncidents}
+              earthquakeImpacts={earthquakeRoadImpacts}
+              earthquakeEvents={earthquakeEvents}
+              status={hazardStatus}
+              onViewOnMap={
+                navigationActive
+                  ? undefined
+                  : (target) => {
+                      setHazardFocus(target);
+                      backToMap();
+                    }
+              }
+            />
           )}
           {displayedCenter && panel === "centers" && (
-            <section className="selected-center">
-              <div className="section-title">
-                <span className="eyebrow">
-                  {!selectedCenter && result?.kind === "evacuation"
-                    ? t("RECOMMENDED CENTER")
-                    : t("SELECTED CENTER")}
-                </span>
-                {selectedCenter && (
-                  <button
-                    className="icon-button"
-                    aria-label={t("Close center details")}
-                    onClick={() => setSelectedCenter(null)}
-                  >
-                    <X size={18} />
-                  </button>
-                )}
-              </div>
-              <div className="shelter-symbol">
-                <Building2 size={30} />
-              </div>
-              <h3>{displayedCenter.name}</h3>
-              <p>{displayedCenter.address}</p>
-              <StatusBadge status={displayedCenter.status} />
-              <div className="center-occupancy">
-                <Users size={20} />
-                <span>
-                  <strong>
-                    {displayedCenter.currentOccupancy} /{" "}
-                    {displayedCenter.capacity}
-                  </strong>
-                  <small>{t("Current occupancy")}</small>
-                </span>
-              </div>
-              {displayedCenter.contactInformation && (
-                <p>{displayedCenter.contactInformation}</p>
-              )}
-              <ShelterSupplies center={displayedCenter} />
-              {displayedCenter.notes && <p>{displayedCenter.notes}</p>}
-              <button
-                type="button"
-                className="secondary-button center-route-button"
-                disabled={
-                  displayedCenter.status === "CLOSED" ||
-                  displayedCenter.status === "FULL"
-                }
-                onClick={() => {
-                  cancelRestore();
-                  const point = {
-                    latitude: displayedCenter.latitude,
-                    longitude: displayedCenter.longitude,
-                  };
-                  saveRouteSelection({
-                    destination: point,
-                    travelMode,
-                    intent: null,
-                  });
-                  routeVersion.current += 1;
-                  routeIntent.current = null;
-                  setDestination(point);
-                  setSearchSelection({
-                    id: `center-${displayedCenter.id}`,
-                    ...point,
-                    label: {
-                      title: displayedCenter.name,
-                      subtitle: displayedCenter.address,
-                      source: "center",
-                    },
-                  });
-                  setResult(null);
-                  setError(null);
-                  setAssistanceContext(null);
-                  setLoading(null);
-                  setPanel("map");
-                  setSheetState("partial");
-                }}
-              >
-                <MapPin size={18} aria-hidden="true" />
-                {t("Use as destination")}
-              </button>
-              {(displayedCenter.status === "CLOSED" ||
-                displayedCenter.status === "FULL") && (
-                <p>
-                  {t(
-                    "This center is not accepting arrivals. Choose another center.",
-                  )}
-                </p>
-              )}
-            </section>
+            <CenterDetails
+              key={displayedCenter.id}
+              center={displayedCenter}
+              recommended={recommendedCenter?.id === displayedCenter.id}
+              onBack={backToCenters}
+              route={selectedCenterRoute}
+            />
           )}
           {panel === "centers" && (
-            <section className="center-list">
-              <h3>
-                {t("Evacuation centers")}
-                <span>{centers.length}</span>
-              </h3>
-              {centers.length === 0 && (
-                <p className="empty-message">
-                  {t("No evacuation centers loaded.")}
-                </p>
-              )}
-              {centers.map((center) => (
-                <button
-                  className="center-list-item"
-                  key={center.id}
-                  onClick={() => setSelectedCenter(center)}
-                  aria-pressed={selectedCenter?.id === center.id}
-                >
-                  <Building2 size={23} />
-                  <span>
-                    <strong>{center.name}</strong>
-                    <small>
-                      {center.currentOccupancy} / {center.capacity}{" "}
-                      {t("occupied")}
-                    </small>
-                    <StatusBadge status={center.status} />
-                  </span>
-                  <ArrowRight size={16} />
-                </button>
-              ))}
-            </section>
+            <div hidden={!!displayedCenter}>
+              <CenterDirectory
+                centers={centers}
+                loading={centersLoading}
+                query={centerQuery}
+                onQueryChange={setCenterQuery}
+                acceptingOnly={acceptingOnly}
+                onAcceptingOnlyChange={setAcceptingOnly}
+                onSelect={openCenterDetails}
+                selectedId={directoryReturn.current.centerId || undefined}
+              />
+            </div>
           )}
-          {panel !== "map" && result && (
+          {panel === "hazards" && result && (
             <details className="other-route">
               <summary>{t("Active route")}</summary>
               <RouteDetails

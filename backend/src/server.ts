@@ -11,17 +11,35 @@ import { earthquakeRouter } from "./routes/earthquake.routes";
 import { roadRouter } from "./routes/road.routes";
 import { adminRouter } from "./routes/admin.routes";
 import { errorHandler } from "./middleware/error.middleware";
-import { postAssistance } from "./controllers/assistance.controller";
+import { assistanceRouter } from "./routes/assistance.routes";
 import { offlineRouter } from "./routes/offline.routes";
 
 const app = express();
+app.set("trust proxy", env.trustProxyHops);
 
 app.use(
   cors({
     origin: env.allowedOrigins,
+    exposedHeaders: ["Retry-After", "RateLimit", "RateLimit-Policy"],
   }),
 );
 app.use(express.json());
+// These responses describe changing operational conditions. Never allow an
+// intermediary/browser cache to reuse an earlier closure or route response.
+app.use(
+  [
+    "/api/route",
+    "/api/evacuation-route",
+    "/api/floods",
+    "/api/fires",
+    "/api/earthquakes",
+    "/api/evacuation-centers",
+  ],
+  (_req, res, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    next();
+  },
+);
 
 app.use("/api/health", healthRouter);
 app.use("/api/route", routeRouter);
@@ -33,7 +51,7 @@ app.use("/api/fires", fireRouter);
 app.use("/api/earthquakes", earthquakeRouter);
 app.use("/api/roads", roadRouter);
 app.use("/api/admin", adminRouter);
-app.post("/api/assistance-requests", postAssistance);
+app.use("/api/assistance-requests", assistanceRouter);
 
 app.use(errorHandler);
 

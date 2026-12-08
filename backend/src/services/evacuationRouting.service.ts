@@ -1,11 +1,13 @@
 import { getAvailableCenters } from "./evacuation.service";
-import { computeRoute, type LatLng } from "./routing.service";
+import { createRoutePlanner, type LatLng } from "./routing.service";
 import { RISK_WEIGHT, riskLevelRank } from "./riskWeighting.service";
 import type { RiskLevel } from "../algorithms/fuzzy/types";
 import type { EvacuationCenter } from "../types/evacuation";
 import type { TravelMode } from "../algorithms/astar/access";
+import type { DestinationApproach } from "../algorithms/routing";
 
 export interface EvacuationRouteResult {
+  destinationApproach?: DestinationApproach;
   failureReason?: "HAZARD_BLOCKED";
   found: boolean;
   recommendedCenter: EvacuationCenter | null;
@@ -48,11 +50,14 @@ export async function computeEvacuationRoute(
     path: LatLng[];
     riskLevel: RiskLevel;
     score: number;
+    warnings: string[];
+    destinationApproach?: DestinationApproach;
   } | null = null;
 
   let hazardBlocked = false;
+  const calculate = await createRoutePlanner();
   for (const center of candidates) {
-    const result = await computeRoute(
+    const result = calculate(
       start,
       {
         latitude: center.latitude,
@@ -73,6 +78,8 @@ export async function computeEvacuationRoute(
         path: result.path,
         riskLevel: result.riskLevel,
         score,
+        warnings: result.warnings,
+        destinationApproach: result.destinationApproach,
       };
     }
   }
@@ -97,6 +104,7 @@ export async function computeEvacuationRoute(
     route: best.path,
     distanceMeters: best.distanceMeters,
     riskLevel: best.riskLevel,
-    warnings: [],
+    warnings: best.warnings,
+    destinationApproach: best.destinationApproach,
   };
 }

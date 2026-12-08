@@ -45,7 +45,8 @@ export function validPackage(data: OfflinePackage): boolean {
     Array.isArray(data.snapshot.statusOverrides) &&
     Array.isArray(data.snapshot.floodReports) &&
     Array.isArray(data.snapshot.fireIncidents) &&
-    Array.isArray(data.snapshot.earthquakeImpacts)
+    Array.isArray(data.snapshot.earthquakeImpacts) &&
+    Array.isArray(data.snapshot.earthquakeRoadImpacts)
   );
 }
 
@@ -116,6 +117,24 @@ async function loadWorker(data: OfflinePackage) {
   if (workerVersion !== version) {
     await requestWorker({ package: data });
     workerVersion = version;
+  }
+}
+
+// Read only already-saved road data. Never download or send the GPS position
+// over the network, and never make request submission depend on a street name.
+export async function lookupSavedLocationName(
+  point: LatLng,
+): Promise<string | null> {
+  try {
+    const data = await getOfflinePackage();
+    if (!data) return null;
+    await loadWorker(data);
+    const result = await requestWorker<{ locationName: string | null }>({
+      location: point,
+    });
+    return result.locationName;
+  } catch {
+    return null;
   }
 }
 
@@ -208,7 +227,15 @@ export async function prepareOfflineRouting(
   force = false,
   progress?: (status: OfflineStatus) => void,
 ): Promise<OfflineStatus> {
-  if (preparing) return preparing;
+  if (preparing) {
+    const existing = preparing;
+    await existing;
+    // A hazard notification can arrive during the initial download. A forced
+    // refresh must take a new snapshot after that older preparation completes.
+    if (force && online && navigator.onLine)
+      return prepareOfflineRouting(online, true, progress);
+    return existing;
+  }
   preparing = (async () => {
     let saved: OfflinePackage | null = null;
     try {
@@ -217,6 +244,7 @@ export async function prepareOfflineRouting(
         progress?.({
           state: "downloading",
           updatedAt: saved?.snapshot.updatedAt,
+          message: "Saving roads and evacuation information automatically…",
         });
         if (
           !saved ||
@@ -232,6 +260,12 @@ export async function prepareOfflineRouting(
           message: "Connect once to download offline routing data.",
         };
       await loadWorker(saved);
+      if (online)
+        progress?.({
+          state: "downloading",
+          updatedAt: saved.snapshot.updatedAt,
+          message: "Saving app files for offline use… Keep the app open.",
+        });
       await prepareAppAssets();
       const mapStatus = await prepareMap(
         online,

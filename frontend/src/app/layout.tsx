@@ -6,16 +6,21 @@ import { AppLaunch } from "@/components/AppLaunch";
 import { DEVELOPMENT_WORKER_RESET } from "@/lib/developmentWorkerReset";
 
 export const metadata: Metadata = {
+  // OSM tiles require a Referer; cross-origin requests expose only our origin.
+  referrer: "strict-origin-when-cross-origin",
   title: "EvacuRosa",
   description:
     "Multi-hazard safe route recommendation system for Santa Rosa City, Laguna.",
   manifest: "/manifest.json",
   icons: {
     icon: [
-      { url: "/icons/evacurosa.svg", type: "image/svg+xml" },
-      { url: "/icons/evacurosa-32.png", sizes: "32x32", type: "image/png" },
+      {
+        url: "/icons/evacurosa-shelter-clean-32.png",
+        sizes: "32x32",
+        type: "image/png",
+      },
     ],
-    apple: "/icons/evacurosa-180.png",
+    apple: "/icons/evacurosa-shelter-clean-180.png",
   },
 };
 
@@ -23,7 +28,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#f4d84b",
+  themeColor: "#fffdf9",
 };
 
 export default function RootLayout({

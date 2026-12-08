@@ -3,11 +3,18 @@ import {
   deleteAssistance,
   listAssistance,
   updateAssistanceStatus,
+  adminAssistanceEvents,
+  getAdminAssistance,
 } from "../controllers/assistance.controller";
 import { requireAuth } from "../middleware/auth.middleware";
+import {
+  deleteActiveHazard,
+  deleteHazardArchive,
+  listHazardArchives,
+  restoreHazard,
+} from "../controllers/hazardArchive.controller";
 import { attachProfile, requireRole } from "../middleware/role.middleware";
 import {
-  updateEvacuationCenter,
   createFloodReport,
   updateFloodReport,
   deleteFloodReport,
@@ -20,7 +27,79 @@ import {
   deleteEarthquakeRoadImpact,
 } from "../controllers/admin.controller";
 
+import { listBarangays } from "../controllers/barangay.controller";
+import {
+  listAdminCenters,
+  createCenter,
+  updateCenter,
+  deleteCenter,
+} from "../controllers/centerManagement.controller";
+
 export const adminRouter = Router();
+adminRouter.delete(
+  "/hazards/:kind/:id",
+  requireAuth,
+  attachProfile,
+  requireRole("SUPER_ADMIN"),
+  deleteActiveHazard,
+);
+adminRouter.get(
+  "/hazard-archives",
+  requireAuth,
+  attachProfile,
+  requireRole("SUPER_ADMIN"),
+  listHazardArchives,
+);
+adminRouter.post(
+  "/hazard-archives/:id/restore",
+  requireAuth,
+  attachProfile,
+  requireRole("SUPER_ADMIN"),
+  restoreHazard,
+);
+adminRouter.delete(
+  "/hazard-archives/:id",
+  requireAuth,
+  attachProfile,
+  requireRole("SUPER_ADMIN"),
+  deleteHazardArchive,
+);
+adminRouter.get("/barangays", listBarangays);
+adminRouter.get(
+  "/evacuation-centers",
+  requireAuth,
+  attachProfile,
+  requireRole("SUPER_ADMIN", "BARANGAY_ADMIN"),
+  listAdminCenters,
+);
+adminRouter.post(
+  "/evacuation-centers",
+  requireAuth,
+  attachProfile,
+  requireRole("SUPER_ADMIN"),
+  createCenter,
+);
+adminRouter.delete(
+  "/evacuation-centers/:id",
+  requireAuth,
+  attachProfile,
+  requireRole("SUPER_ADMIN"),
+  deleteCenter,
+);
+adminRouter.get(
+  "/assistance-requests/events",
+  requireAuth,
+  attachProfile,
+  requireRole("SUPER_ADMIN"),
+  adminAssistanceEvents,
+);
+adminRouter.get(
+  "/assistance-requests/:id",
+  requireAuth,
+  attachProfile,
+  requireRole("SUPER_ADMIN"),
+  getAdminAssistance,
+);
 adminRouter.patch(
   "/assistance-requests/:id",
   requireAuth,
@@ -47,8 +126,8 @@ adminRouter.put(
   "/evacuation-centers/:id",
   requireAuth,
   attachProfile,
-  requireRole("BARANGAY_ADMIN"),
-  updateEvacuationCenter,
+  requireRole("BARANGAY_ADMIN", "SUPER_ADMIN"),
+  updateCenter,
 );
 
 // Flood, fire, and earthquake data are all citywide/CDRRMO-managed —

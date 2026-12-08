@@ -1,0 +1,251 @@
+.desktopLocationRecovery {
+  display: contents;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mobile :global(.mobile-language-thumb) {
+    transition: transform 160ms ease;
+  }
+}
+@media ((max-width: 800px) or ((max-width: 1100px) and (max-height: 500px))) {
+  .mobile:global(.public-app) :global(.app-header) {
+    position: relative;
+    z-index: 1600;
+    min-height: 56px;
+    padding: 6px 12px;
+    gap: 8px;
+    border-bottom: 1px solid #eadfd6;
+    background: #fffdf9;
+  }
+  .mobile:global(.public-app) :global(.app-header .brand) {
+    gap: 8px;
+  }
+  .mobile:global(.public-app) :global(.app-header .brand-mark),
+  .mobile:global(.public-app) :global(.app-header .brand-mark img) {
+    width: 34px;
+    height: 34px;
+  }
+  .mobile:global(.public-app) :global(.app-header .brand-name) {
+    font-size: 20px;
+    letter-spacing: -0.6px;
+  }
+  .mobile:global(.public-app) :global(.app-header > h1) {
+    flex: 1;
+    max-width: calc(100% - 136px);
+  }
+  .desktopLocationRecovery {
+    display: none;
+  }
+  .mobile:global(.public-app) :global(.mobile-language-toggle) {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    flex-shrink: 0;
+    margin-left: 0;
+    width: 76px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #6e5146;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .mobile:global(.public-app) :global(.mobile-language-toggle::before) {
+    content: "";
+    position: absolute;
+    inset: 4px 0;
+    border: 1px solid #e5d7cd;
+    border-radius: 999px;
+    background: #fffdf9;
+  }
+  .mobile:global(.public-app) :global(.mobile-language-label) {
+    position: relative;
+    z-index: 1;
+  }
+  .mobile:global(.public-app) :global(.mobile-language-label.is-active) {
+    color: #fff;
+  }
+  .mobile:global(.public-app) :global(.mobile-language-thumb) {
+    position: absolute;
+    top: 8px;
+    left: 4px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--brand-maroon);
+  }
+  .mobile:global(.public-app)
+    :global(
+      .mobile-language-toggle[aria-checked="true"] .mobile-language-thumb
+    ) {
+    transform: translateX(38px);
+  }
+  .mobile:global(.public-app) :global(.leaflet-container .leaflet-bar) {
+    border: 1px solid #e2d7ce !important;
+    border-radius: 11px !important;
+    box-shadow: 0 2px 10px #4c242217 !important;
+  }
+  .mobile:global(.public-app) :global(.leaflet-control-zoom a),
+  .mobile:global(.public-app) :global(.public-location-button) {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border-color: #e8ddd4;
+    background: #fffdf9;
+    color: #6e5146;
+  }
+  .mobile:global(.public-app) :global(.leaflet-control-zoom a) {
+    line-height: 44px;
+  }
+  .mobile:global(.public-app) :global(.leaflet-control-zoom a:hover),
+  .mobile:global(.public-app) :global(.public-location-button:hover) {
+    background: #f6eee7;
+  }
+  .mobile:global(.public-app)
+    :global(.public-location-button[aria-pressed="true"]) {
+    background: #f5e9e3;
+    color: #800000;
+  }
+  .mobile:global(.public-app) :global(.leaflet-left .leaflet-control-zoom) {
+    margin-left: 12px;
+  }
+  .mobile:global(.public-app) :global(.public-location-control) {
+    margin-right: 12px;
+  }
+  .mobile:global(.public-app) :global(.map-canvas) {
+    --mobile-map-controls-top: 64px;
+  }
+  .mobile:global(.public-app) :global(.map-canvas .leaflet-top) {
+    top: var(--mobile-map-controls-top);
+  }
+  .mobile:global(.public-app)
+    :global(.map-canvas:has(.navigation-card.is-active)) {
+    --mobile-map-controls-top: 0px;
+  }
+  .mobile:global(.public-app) :global(.map-legend-control .map-legend) {
+    position: absolute;
+    /* Leaflet's top margin, the location button and an 8px gap. */
+    top: calc(var(--mobile-map-controls-top) + 10px + 46px + 8px);
+    right: 12px;
+    bottom: auto;
+    z-index: 1000;
+  }
+  .mobile:global(.public-app) :global(.hazard-layer-controls) {
+    left: 0;
+    bottom: 24px;
+  }
+  .mobile:global(.public-app)
+    :global(.hazard-layer-controls > .leaflet-control) {
+    margin-left: 12px;
+    margin-bottom: 0;
+  }
+  .mobile:global(.public-app) :global(.hazard-layer-toggle),
+  .mobile:global(.public-app) :global(.map-legend-control .map-legend) {
+    border: 1px solid #e2d7ce;
+    border-radius: 11px;
+    background: #fffdf9;
+    color: #6e5146;
+    box-shadow: 0 2px 10px #4c242217;
+  }
+  .mobile:global(.public-app) :global(.hazard-layer-toggle) {
+    width: 44px;
+    height: 44px;
+  }
+  .mobile:global(.public-app)
+    :global(.hazard-layer-toggle[aria-expanded="true"]) {
+    border-color: #d8b3a7;
+    background: #f5e9e3;
+    color: #800000;
+  }
+  .mobile:global(.public-app) :global(.map-legend-trigger) {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 11px;
+    color: #6e5146;
+  }
+  .mobile:global(.public-app) :global(.map-secondary-controls) {
+    right: 12px;
+    bottom: 24px;
+    gap: 8px;
+    max-width: calc(100% - 24px);
+  }
+  .mobile:global(.public-app)
+    :global(.emergency-contact-floating .emergency-contact-trigger) {
+    border-radius: 11px;
+    box-shadow: 0 2px 10px #4c242217;
+  }
+  .mobile:global(.public-app)
+    :global(.navigation-start-actions > .primary-button) {
+    border-color: #800000;
+    border-radius: 10px;
+    background: #800000;
+    color: #fffdf9;
+  }
+  .mobile:global(.public-app)
+    :global(.navigation-start-actions > .primary-button:hover:not(:disabled)) {
+    background: #660c12;
+  }
+  .mobile:global(.public-app)
+    :global(.navigation-start-actions > .primary-button:disabled) {
+    border-color: #e0e4e8;
+    background: #eef0f2;
+    color: #68717b;
+  }
+  .mobile:global(.public-app)
+    :global(.navigation-buttons button[aria-pressed="true"]) {
+    border-color: #d6b2a6;
+    background: #f5e9e3;
+    color: #800000;
+  }
+  .mobile:global(.public-app) :global(.offline-banner) {
+    gap: 7px;
+    padding: 6px 12px;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .mobile:global(.public-app) :global(.map-location-status) {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .mobile:global(.public-app) :global(.app-header) {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .mobile:global(.public-app) :global(.app-header .brand) {
+    gap: 6px;
+  }
+  .mobile:global(.public-app) :global(.app-header .brand-name) {
+    font-size: 18px;
+  }
+}
+@media ((max-width: 800px) or ((max-width: 1100px) and (max-height: 500px))) and (max-height: 650px) {
+  .mobile:global(.public-app) :global(.hazard-layer-controls) {
+    left: 52px;
+  }
+  .mobile:global(.public-app:has([data-status-panel]:not([hidden])))
+    :global(.map-legend-control .map-legend) {
+    top: calc(var(--mobile-map-controls-top) + 10px);
+    right: 66px;
+  }
+}
+@media (orientation: landscape) and (max-width: 1100px) and (max-height: 500px) {
+  .mobile:global(.public-app) :global(.app-header) {
+    min-height: 48px;
+    padding-block: 2px;
+  }
+  .mobile:global(.public-app) :global(.app-header .brand-mark),
+  .mobile:global(.public-app) :global(.app-header .brand-mark img) {
+    width: 30px;
+    height: 30px;
+  }
+  .mobile:global(.public-app) :global(.app-header .brand-name) {
+    font-size: 18px;
+  }
+}

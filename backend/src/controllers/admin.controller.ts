@@ -1,3 +1,4 @@
+import { archiveHazard } from "./hazardArchive.controller";
 import type { Response } from "express";
 import type { RoleAwareRequest } from "../middleware/role.middleware";
 import { isFloodImpassable, isFloodSeverity } from "../types/floodPassability";
@@ -9,6 +10,10 @@ import {
 import { loadRoadGraph } from "../services/road.service";
 import { isSantaRosaRoad } from "../services/hazardScope.service";
 import type { FloodEdgeRange } from "../types/flood";
+import {
+  isImpactArea,
+  selectEarthquakeArea,
+} from "../algorithms/earthquakeArea";
 import {
   selectFloodSection,
   type SectionPoint,
@@ -25,68 +30,7 @@ function validSectionPoint(value: unknown): value is SectionPoint {
   );
 }
 
-export async function updateEvacuationCenter(
-  req: RoleAwareRequest,
-  res: Response,
-) {
-  const { id } = req.params;
-  const { currentOccupancy, capacity, status, notes } = req.body ?? {};
-
-  if (!req.userSupabase) {
-    res.status(401).json({ error: "Not authenticated." });
-    return;
-  }
-
-  const updates: Record<string, unknown> = {};
-  for (const [field, column] of [
-    ["waterStatus", "water_status"],
-    ["foodStatus", "food_status"],
-    ["medicalStatus", "medical_status"],
-  ]) {
-    const value = req.body?.[field];
-    if (value !== undefined) {
-      if (
-        typeof value !== "string" ||
-        !["unknown", "adequate", "low", "unavailable"].includes(value)
-      ) {
-        res.status(400).json({ error: "Invalid supply status." });
-        return;
-      }
-      updates[column] = value;
-      updates.supplies_updated_at = new Date().toISOString();
-    }
-  }
-  if (typeof currentOccupancy === "number")
-    updates.current_occupancy = currentOccupancy;
-  if (typeof capacity === "number") updates.capacity = capacity;
-  if (typeof status === "string") updates.status = status;
-  if (typeof notes === "string") updates.notes = notes;
-  if (req.profile) updates.updated_by = req.profile.id;
-
-  if (Object.keys(updates).length === 0) {
-    res.status(400).json({ error: "No recognized fields to update." });
-    return;
-  }
-
-  // Runs AS the calling user's JWT — RLS decides whether this row is
-  // actually writable for them, regardless of what this code intends.
-  const { data, error } = await req.userSupabase
-    .from("evacuation_centers")
-    .update(updates)
-    .eq("id", id)
-    .select()
-    .single();
-
-  if (error) {
-    res.status(403).json({
-      error:
-        "Update rejected — check that this center belongs to your barangay.",
-    });
-    return;
-  }
-
-  res.json({ center: data });
-}
+export { updateCenter as updateEvacuationCenter } from "./centerManagement.controller";
 
 export async function createFloodReport(req: RoleAwareRequest, res: Response) {
   const {
@@ -244,24 +188,7 @@ export async function updateFloodReport(req: RoleAwareRequest, res: Response) {
 }
 
 export async function deleteFloodReport(req: RoleAwareRequest, res: Response) {
-  const { id } = req.params;
-
-  if (!req.userSupabase) {
-    res.status(401).json({ error: "Not authenticated." });
-    return;
-  }
-
-  const { error } = await req.userSupabase
-    .from("flood_reports")
-    .delete()
-    .eq("id", id);
-
-  if (error) {
-    res.status(403).json({ error: "Delete rejected." });
-    return;
-  }
-
-  res.status(204).send();
+  await archiveHazard(req, res, "flood");
 }
 
 export async function createFireIncident(req: RoleAwareRequest, res: Response) {
@@ -363,24 +290,7 @@ export async function updateFireIncident(req: RoleAwareRequest, res: Response) {
 }
 
 export async function deleteFireIncident(req: RoleAwareRequest, res: Response) {
-  const { id } = req.params;
-
-  if (!req.userSupabase) {
-    res.status(401).json({ error: "Not authenticated." });
-    return;
-  }
-
-  const { error } = await req.userSupabase
-    .from("fire_incidents")
-    .delete()
-    .eq("id", id);
-
-  if (error) {
-    res.status(403).json({ error: "Delete rejected." });
-    return;
-  }
-
-  res.status(204).send();
+  await archiveHazard(req, res, "fire");
 }
 
 export async function updateEarthquakeEvent(
@@ -423,45 +333,124 @@ export async function deleteEarthquakeEvent(
   req: RoleAwareRequest,
   res: Response,
 ) {
-  const { id } = req.params;
-
-  if (!req.userSupabase) {
-    res.status(401).json({ error: "Not authenticated." });
-    return;
-  }
-
-  const { error } = await req.userSupabase
-    .from("earthquake_events")
-    .delete()
-    .eq("id", id);
-
-  if (error) {
-    res.status(403).json({ error: "Could not remove earthquake event." });
-    return;
-  }
-
-  res.status(204).send();
+  await archiveHazard(req, res, "event");
 }
 
 export async function createEarthquakeRoadImpact(
   req: RoleAwareRequest,
   res: Response,
 ) {
-  const { earthquakeEventId, roadId, impactLevel, confirmedBlocked, notes } =
-    req.body ?? {};
+  const {
+    earthquakeEventId,
+    roadId,
+    impactLevel,
+    confirmedBlocked,
+    notes,
+    impactArea,
+    selectedRoadIds,
+  } = req.body ?? {};
 
   if (!req.userSupabase) {
     res.status(401).json({ error: "Not authenticated." });
     return;
   }
   if (
-    typeof earthquakeEventId !== "string" ||
-    typeof roadId !== "string" ||
-    typeof impactLevel !== "string"
+    (impactArea === undefined && typeof roadId !== "string") ||
+    !["LOW", "MODERATE", "HIGH"].includes(impactLevel) ||
+    (earthquakeEventId != null &&
+      (typeof earthquakeEventId !== "string" || !earthquakeEventId.trim())) ||
+    (confirmedBlocked !== undefined && typeof confirmedBlocked !== "boolean")
   ) {
     res.status(400).json({
-      error: "earthquakeEventId, roadId, and impactLevel are required.",
+      error:
+        "Provide a roadId and impactLevel (LOW, MODERATE, HIGH). confirmedBlocked must be a boolean when provided; the earthquake event link is optional.",
     });
+    return;
+  }
+
+  if (impactArea !== undefined) {
+    if (
+      !isImpactArea(impactArea) ||
+      !isInsideSantaRosa(impactArea.latitude, impactArea.longitude) ||
+      !Array.isArray(selectedRoadIds) ||
+      (selectedRoadIds.length === 0 && confirmedBlocked === true) ||
+      selectedRoadIds.length > 100 ||
+      selectedRoadIds.some((id: unknown) => typeof id !== "string") ||
+      new Set(selectedRoadIds).size !== selectedRoadIds.length
+    ) {
+      res.status(400).json({
+        error:
+          "Choose a valid debris area inside Santa Rosa. Select roads to mark a blockage, or leave roads unselected to save an area-only report.",
+      });
+      return;
+    }
+    if (selectedRoadIds.length === 0) {
+      const { data, error } = await req.userSupabase
+        .from("earthquake_road_impacts")
+        .insert([
+          {
+            earthquake_event_id: earthquakeEventId ?? null,
+            road_id: null,
+            impact_level: impactLevel,
+            confirmed_blocked: false,
+            notes: typeof notes === "string" ? notes : null,
+            verified_by: req.profile?.id,
+            impact_area: impactArea,
+            affected_edge_ids: [],
+            edge_ranges: [],
+          },
+        ])
+        .select();
+      if (error) {
+        res.status(403).json({
+          error:
+            "Could not save the area-only report. Check permissions and apply migration 0024_earthquake_area_only_reports.sql.",
+        });
+        return;
+      }
+      res.status(201).json({ roadImpacts: data });
+      return;
+    }
+    const graph = loadRoadGraph();
+    const candidates = selectEarthquakeArea(graph, impactArea, (id) =>
+      isSantaRosaRoad(graph, id),
+    );
+    const selected = candidates.filter((road) =>
+      selectedRoadIds.includes(road.roadId),
+    );
+    if (selected.length !== selectedRoadIds.length) {
+      res.status(400).json({
+        error:
+          "Every selected road must intersect the affected area and stay inside Santa Rosa. Review the preview again.",
+      });
+      return;
+    }
+    // Compute all geometry on the server and insert in one atomic statement.
+    // Client-supplied edge IDs/ranges are never trusted.
+    const { data, error } = await req.userSupabase
+      .from("earthquake_road_impacts")
+      .insert(
+        selected.map((road) => ({
+          earthquake_event_id: earthquakeEventId ?? null,
+          road_id: road.roadId,
+          impact_level: impactLevel,
+          confirmed_blocked: Boolean(confirmedBlocked),
+          notes: typeof notes === "string" ? notes : null,
+          verified_by: req.profile?.id,
+          impact_area: impactArea,
+          affected_edge_ids: road.edgeRanges.map((range) => range.edgeId),
+          edge_ranges: road.edgeRanges,
+        })),
+      )
+      .select();
+    if (error) {
+      res.status(403).json({
+        error:
+          "Could not save the affected road sections. Check permissions and apply migration 0022_earthquake_rectangular_areas.sql.",
+      });
+      return;
+    }
+    res.status(201).json({ roadImpacts: data });
     return;
   }
 
@@ -476,7 +465,7 @@ export async function createEarthquakeRoadImpact(
   const { data, error } = await req.userSupabase
     .from("earthquake_road_impacts")
     .insert({
-      earthquake_event_id: earthquakeEventId,
+      earthquake_event_id: earthquakeEventId ?? null,
       road_id: roadId,
       impact_level: impactLevel,
       confirmed_blocked: Boolean(confirmedBlocked),
@@ -500,22 +489,5 @@ export async function deleteEarthquakeRoadImpact(
   req: RoleAwareRequest,
   res: Response,
 ) {
-  const { id } = req.params;
-
-  if (!req.userSupabase) {
-    res.status(401).json({ error: "Not authenticated." });
-    return;
-  }
-
-  const { error } = await req.userSupabase
-    .from("earthquake_road_impacts")
-    .delete()
-    .eq("id", id);
-
-  if (error) {
-    res.status(403).json({ error: "Delete rejected." });
-    return;
-  }
-
-  res.status(204).send();
+  await archiveHazard(req, res, "impact");
 }

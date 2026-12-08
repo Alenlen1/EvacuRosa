@@ -1,7 +1,15 @@
 "use client";
 import { useLanguage } from "@/components/LanguageProvider";
-import type { ReactNode } from "react";
-import { ChevronDown, ChevronUp, X } from "lucide-react";
+import { useEffect, useRef, type ReactNode, type Ref } from "react";
+import {
+  Building2,
+  ChevronDown,
+  ChevronUp,
+  Map,
+  ShieldAlert,
+  X,
+} from "lucide-react";
+import styles from "./RouteSheet.module.css";
 
 export type SheetState = "collapsed" | "partial" | "expanded";
 
@@ -12,10 +20,16 @@ export function RouteSheet({
   summary,
   children,
   actions,
+  desktopActions,
   mobileActions,
   mobileTravelMode,
+  compactDetails = false,
   onClearDestination,
   hideDetails = false,
+  activeView,
+  onViewChange,
+  onBackToMap,
+  detailsRef,
 }: {
   state: SheetState;
   onChange: (value: SheetState) => void;
@@ -23,20 +37,81 @@ export function RouteSheet({
   summary?: string;
   children: ReactNode;
   actions: ReactNode;
+  desktopActions?: ReactNode;
   mobileActions?: ReactNode;
   mobileTravelMode?: ReactNode;
+  compactDetails?: boolean;
   onClearDestination?: () => void;
   hideDetails?: boolean;
+  activeView: "map" | "centers" | "hazards";
+  onViewChange: (view: "map" | "centers" | "hazards") => void;
+  onBackToMap: () => void;
+  detailsRef?: Ref<HTMLDivElement>;
 }) {
   const { t } = useLanguage();
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const previousView = useRef(activeView);
+
+  useEffect(() => {
+    const changed = previousView.current !== activeView;
+    previousView.current = activeView;
+    if (
+      !changed ||
+      !bodyRef.current?.animate ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+
+    const animation = bodyRef.current.animate(
+      [{ opacity: 0.9 }, { opacity: 1 }],
+      { duration: 180, easing: "ease-out" },
+    );
+    return () => animation.cancel();
+  }, [activeView]);
+
   return (
     <aside
-      className={`information-panel route-sheet sheet-${state}`}
+      className={`information-panel route-sheet sheet-${state} ${styles.sheet}`}
+      data-active-view={activeView}
+      data-compact-details={compactDetails || undefined}
       aria-label={t("Navigation information")}
     >
-      <div className="mobile-travel-mode">{mobileTravelMode}</div>
+      <nav className="sheet-view-tabs" aria-label={t("Map views")}>
+        {(
+          [
+            { id: "map", label: "Map", icon: Map },
+            { id: "centers", label: "Centers", icon: Building2 },
+            { id: "hazards", label: "Hazards", icon: ShieldAlert },
+          ] as const
+        ).map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            aria-current={activeView === id ? "page" : undefined}
+            onClick={() => onViewChange(id)}
+          >
+            <Icon size={17} aria-hidden="true" />
+            {t(label)}
+          </button>
+        ))}
+      </nav>
+      {mobileTravelMode && state !== "expanded" && (
+        <div className="mobile-travel-mode">{mobileTravelMode}</div>
+      )}
       <div className="sheet-controls">
-        <h2 className="sheet-desktop-title">{title}</h2>
+        <div className={styles.heading}>
+          <h2 className="sheet-desktop-title">{title}</h2>
+          {onClearDestination && (
+            <button
+              type="button"
+              className={`sheet-clear ${styles.quickClear}`}
+              onClick={onClearDestination}
+            >
+              <X size={16} aria-hidden="true" />
+              {t("Clear destination")}
+            </button>
+          )}
+        </div>
         <button
           type="button"
           className="sheet-toggle"
@@ -61,34 +136,39 @@ export function RouteSheet({
           type="button"
           className="sheet-size-button"
           onClick={() =>
-            onChange(state === "expanded" ? "collapsed" : "expanded")
+            state === "expanded" ? onBackToMap() : onChange("expanded")
           }
           aria-controls="sheet-details"
           aria-expanded={state === "expanded"}
         >
-          {t(state === "expanded" ? "More map" : "View full details")}
+          <span>
+            {t(state === "expanded" ? "Back to map" : "View full details")}
+          </span>
+          {state === "expanded" ? (
+            <ChevronDown
+              className={styles.detailsChevron}
+              size={17}
+              aria-hidden="true"
+            />
+          ) : (
+            <ChevronUp
+              className={styles.detailsChevron}
+              size={17}
+              aria-hidden="true"
+            />
+          )}
         </button>
-        {onClearDestination && (
-          <button
-            type="button"
-            className="sheet-clear"
-            onClick={onClearDestination}
-            aria-label={t("Remove destination")}
-            title={t("Remove destination")}
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
-        )}
       </div>
-      <div className="sheet-body" id="sheet-details">
-        <div
-          className={`panel-scroll${hideDetails ? " panel-details-hidden" : ""}`}
-          id="panel-details"
-        >
-          {children}
+      <div className="sheet-body" id="sheet-details" ref={bodyRef}>
+        <div className="panel-scroll" id="panel-details" ref={detailsRef}>
+          {mobileTravelMode && state === "expanded" && (
+            <div className="sheet-inline-travel-mode">{mobileTravelMode}</div>
+          )}
+          {!hideDetails && children}
+          {actions}
         </div>
-        {actions}
       </div>
+      <div className="sheet-desktop-actions">{desktopActions}</div>
       <div className="sheet-mobile-actions">{mobileActions}</div>
     </aside>
   );

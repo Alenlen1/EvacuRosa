@@ -1,0 +1,493 @@
+﻿.dashboard {
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  gap: 16px;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.heading h2 {
+  margin: 0;
+  color: #302825;
+  font-size: 23px;
+  font-weight: 650;
+  letter-spacing: -0.65px;
+  line-height: 1.3;
+}
+.heading p {
+  margin: 5px 0 0;
+  color: #75685f;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  color: #76160d;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.textLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.capacitySummary {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr;
+  gap: 14px;
+  margin: 0;
+}
+.capacityCard {
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid #e5ddd5;
+  border-radius: 14px;
+  background: #fffdf9;
+}
+.capacityCard dt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #6c5c52;
+  font-size: 12px;
+  font-weight: 550;
+}
+.capacityCard dl {
+  margin: 0;
+}
+.capacityCard dt svg {
+  flex-shrink: 0;
+  color: #947c6e;
+}
+.capacityCard dd {
+  margin: 8px 0 4px;
+  color: #302825;
+  font-size: 34px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1px;
+  line-height: 1.1;
+}
+.capacityCard p {
+  margin: 0;
+  color: #7c6d62;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.capacityCard[data-featured] {
+  border-color: #6b211c;
+  background: linear-gradient(115deg, #681b19, #461b22);
+}
+.capacityCard[data-featured] dt,
+.capacityCard[data-featured] dt svg,
+.capacityCard[data-featured] p {
+  color: #efd6ca;
+}
+.capacityCard[data-featured] dd {
+  color: #fffaf5;
+}
+.dashboard dd[data-unavailable] {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.capacityCard dd[data-unavailable] {
+  display: flex;
+  align-items: center;
+  min-height: 37px;
+}
+.availability {
+  display: grid;
+  grid-template-columns: minmax(140px, 0.9fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 20px;
+  padding: 16px 20px;
+  border: 1px solid #e5ddd5;
+  border-radius: 14px;
+  background: #fffdf9;
+}
+.availabilityHeading h3 {
+  margin: 0;
+  color: #45372f;
+  font-size: 13px;
+  font-weight: 650;
+}
+.availabilityHeading p {
+  margin: 5px 0 0;
+  color: #817166;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.statuses {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+}
+.status {
+  padding-left: 20px;
+  border-left: 1px solid #eee6df;
+  min-width: 0;
+}
+.status dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #706258;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.status dt svg {
+  flex-shrink: 0;
+}
+.status dd {
+  margin: 5px 0 0;
+  color: #302825;
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.status[data-tone="safe"] svg {
+  color: #477252;
+}
+.status[data-tone="warning"] svg {
+  color: #9b732b;
+}
+.status[data-tone="danger"] svg {
+  color: #a23c31;
+}
+.status[data-tone="neutral"] svg {
+  color: #7e746d;
+}
+.panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
+  min-width: 0;
+  max-height: 400px;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+  padding: 20px;
+  border: 1px solid #e5ddd5;
+  border-radius: 14px;
+  background: #fffdf9;
+}
+.panelHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.panelHeading h3 {
+  margin: 0;
+  color: #342b26;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.35px;
+}
+.panelHeading p {
+  margin: 5px 0 0;
+  color: #817166;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.refresh {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #e6dcd3;
+  border-radius: 9px;
+  background: #fffdf9;
+  color: #7b6053;
+}
+.refresh:hover:not(:disabled) {
+  background: #f5ede6;
+  color: #76160d;
+}
+.refresh:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.refresh:disabled svg {
+  animation: spin 1s linear infinite;
+}
+.hazardList {
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  flex: 1;
+  min-height: 0;
+  margin: 12px 0;
+}
+.hazardList > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #eee6df;
+}
+.hazardList > div:last-child {
+  border-bottom: 0;
+}
+.hazardList dt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.hazardList dt strong {
+  display: block;
+  color: #4c3d34;
+  font-size: 12px;
+  font-weight: 550;
+}
+.hazardList dt small {
+  display: block;
+  margin-top: 4px;
+  color: #86766a;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.hazardList dd {
+  margin: 0;
+  color: #302825;
+  font-size: 25px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.hazardIcon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+}
+.hazardIcon[data-tone="flood"] {
+  color: #536eaf;
+  background: #edf1fa;
+}
+.hazardIcon[data-tone="fire"] {
+  color: #ae4c37;
+  background: #f7ede8;
+}
+.hazardIcon[data-tone="earthquake"] {
+  color: #95722c;
+  background: #f5f0df;
+}
+.panelFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #eee6df;
+}
+.panelFooter > span {
+  color: #807064;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.countSkeleton {
+  width: 30px;
+  height: 24px;
+}
+.rowSkeleton {
+  width: 100%;
+  height: 55px;
+}
+.statusSkeleton {
+  width: 80%;
+  height: 42px;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .refresh:disabled svg {
+    animation: none;
+  }
+}
+@container cdrrmo-main (max-width: 900px) {
+  .availability {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding-block: 12px;
+  }
+  .availabilityHeading {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .availabilityHeading p {
+    margin: 0;
+  }
+  .status:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .panel {
+    padding: 16px;
+  }
+  .panels {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+  .panelHeading h3 {
+    font-size: 15px;
+  }
+  .capacityCard {
+    padding: 15px 16px;
+  }
+}
+@container cdrrmo-main (max-width: 700px) {
+  .dashboard {
+    height: auto;
+    gap: 14px;
+    grid-template-rows: auto;
+  }
+  .heading {
+    align-items: flex-start;
+  }
+  .heading h2 {
+    font-size: 20px;
+  }
+  .heading p {
+    font-size: 11px;
+  }
+  .heading > a {
+    display: none;
+  }
+  .capacitySummary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .capacityCard[data-featured] {
+    grid-column: 1 / -1;
+    padding: 16px 18px;
+  }
+  .capacityCard dd {
+    font-size: 29px;
+  }
+  .capacityCard p {
+    font-size: 10px;
+  }
+  .capacityCard dt {
+    font-size: 11px;
+    gap: 8px;
+  }
+  .capacityCard dt svg {
+    width: 17px;
+  }
+  .availability {
+    padding: 14px;
+  }
+  .availabilityHeading h3 {
+    font-size: 12px;
+  }
+  .availabilityHeading p {
+    font-size: 9px;
+  }
+  .status {
+    padding-left: 10px;
+  }
+  .status dt {
+    gap: 4px;
+    font-size: 10px;
+  }
+  .status dt svg {
+    display: none;
+  }
+  .status dd {
+    font-size: 22px;
+  }
+  .panels {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    max-height: none;
+  }
+  .refresh {
+    width: 44px;
+    height: 44px;
+  }
+  .status dd[data-unavailable] {
+    font-size: 10px;
+    overflow-wrap: anywhere;
+  }
+  .panel {
+    padding: 16px;
+  }
+  .hazardList {
+    min-height: 190px;
+  }
+}
+@media (max-height: 740px) and (min-width: 701px) {
+  .dashboard {
+    gap: 12px;
+  }
+  .heading h2 {
+    font-size: 20px;
+  }
+  .heading p {
+    margin-top: 3px;
+    font-size: 11px;
+  }
+  .capacityCard {
+    padding: 13px 16px;
+  }
+  .capacityCard dd {
+    font-size: 30px;
+    margin-block: 6px 3px;
+  }
+  .availability {
+    padding-block: 12px;
+  }
+  .panel {
+    padding: 16px;
+  }
+  .hazardList {
+    margin-block: 8px;
+  }
+  .hazardList dt small {
+    display: none;
+  }
+  .hazardList > div {
+    padding-block: 6px;
+  }
+  .hazardIcon {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+  }
+  .panelFooter {
+    padding-top: 4px;
+  }
+}
+@media (max-height: 600px) and (min-width: 701px) {
+  .dashboard {
+    height: auto;
+    grid-template-rows: auto auto auto minmax(260px, auto);
+  }
+}

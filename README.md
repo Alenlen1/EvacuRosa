@@ -4,6 +4,8 @@ EvacuRosa is a multi-hazard evacuation decision-support web application for Sant
 
 The system is designed as a responsive web application with support for desktop and mobile browsers. It also calculates routes offline using a downloaded Santa Rosa road network, saved hazard and evacuation-center data, and a browser Web Worker.
 
+For backend deployment on Railway and Hobby budget controls, see [the Railway guide](backend/RAILWAY.md).
+
 EvacuRosa is a decision-support system. It does not guarantee that a route is completely safe and should not replace official emergency instructions from the City Disaster Risk Reduction and Management Office (CDRRMO), barangay officials, or other authorized emergency agencies.
 
 ---
@@ -68,7 +70,7 @@ The system supports two administrative roles:
 
 #### BARANGAY_ADMIN
 
-Barangay administrators can manage evacuation-center occupancy for their assigned barangay.
+CDRRMO and barangay staff sign in on the separate admin website with their Supabase Auth email and password. CDRRMO opens the city dashboard. The shared barangay login opens a list of the 18 barangays; each barangay requires its own private code. Successful code verification creates a session restricted to that barangay's occupancy and availability updates. The shared account itself cannot access center operations, and null assignments do not grant citywide access.
 
 #### SUPER_ADMIN
 
@@ -79,7 +81,15 @@ The super administrator represents citywide/CDRRMO-level management and can mana
 - Earthquake road impacts
 - Citywide evacuation-center management
 
-The admin dashboard includes map-based evacuation-center management and a hazard-placement map.
+The admin dashboard includes map-based evacuation-center management and a hazard-placement map. CDRRMO does not manage barangay administrator accounts. Public pages are in `frontend/`, administration is in `admin-frontend/`, and both share `backend/` and Supabase. See [admin setup and deployment](admin-frontend/README.md).
+
+### Emergency assistance
+
+Public users can request assistance through **Emergency**, share a one-time GPS
+snapshot and privately track acknowledgment, confirmed dispatch, completion or
+cancellation without logging in. Requests recover after reopening on the same
+device. Only CDRRMO can manage them; barangay administrators have no access.
+See [assistance setup, migration and limitations](backend/ASSISTANCE.md) before deployment.
 
 ### Offline Support
 
@@ -94,6 +104,8 @@ The frontend caches the following data in IndexedDB:
 When the network is unavailable, the application can display previously cached data together with its last-updated timestamp.
 
 When first opened online, the app automatically downloads its road network and a complete public routing snapshot into IndexedDB. The road network is compressed in transit and downloaded again only when its version changes. Hazard and center snapshots refresh on an online visit/reconnection when more than 30 minutes old; users can also choose **Update offline data**.
+
+Preparation displays its current stage and retries up to twice after a failure while the app is visible and connected. Previously verified road data is reused during startup retries. Keep the readiness indicator: it confirms successful preparation rather than assuming a download completed. The service worker preserves routing-worker startup URL fragments when serving cached files, including on an offline reload.
 
 Wait for **Offline maps and routes ready** before disconnecting. Destination routes and evacuation-center recommendations then work without data or Wi-Fi, using the same A*, travel-mode access rules and fuzzy risk engine as the backend. Online, the map uses the original OpenStreetMap tiles. Offline, it switches automatically to the saved detailed Santa Rosa basemap with streets, labels, buildings, water, and land colors. Users can tap the map or select a saved center; online place search still needs a connection.
 

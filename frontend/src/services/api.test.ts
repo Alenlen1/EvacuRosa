@@ -4,6 +4,11 @@ import {
   fetchAssistanceRequests,
   fetchEvacuationRoute,
   fetchRoute,
+  fetchFloodReports,
+  fetchFireIncidents,
+  fetchEarthquakes,
+  fetchEarthquakeArea,
+  fetchEvacuationCenters,
   RoutingError,
   shareAssistanceLocation,
 } from "./api";
@@ -20,7 +25,67 @@ beforeEach(() => {
   offline.getOfflinePackage.mockResolvedValue(null);
 });
 afterEach(() => vi.unstubAllGlobals());
+describe("earthquake rectangle preview", () => {
+  it.each([undefined, 37.5])(
+    "sends the rectangle's rotation (%s) to the road preview",
+    async (rotationDegrees) => {
+      const fetch = vi
+        .fn()
+        .mockResolvedValue(new Response(JSON.stringify({ roads: [] })));
+      vi.stubGlobal("fetch", fetch);
+      await expect(
+        fetchEarthquakeArea({
+          shape: "rectangle",
+          ...start,
+          widthMeters: 30,
+          heightMeters: 80,
+          ...(rotationDegrees === undefined ? {} : { rotationDegrees }),
+        }),
+      ).resolves.toEqual([]);
+      const url = new URL(fetch.mock.calls[0][0]);
+      expect(url.pathname).toBe("/api/roads/earthquake-area");
+      expect(url.searchParams.get("rotation")).toBe(
+        String(rotationDegrees ?? 0),
+      );
+      expect(url.searchParams.get("width")).toBe("30");
+      expect(url.searchParams.get("height")).toBe("80");
+    },
+  );
+});
 describe("location-sharing API", () => {
+  it("bypasses caches for current hazards, shelters and new routes", async () => {
+    const fetch = vi.fn().mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            reports: [],
+            incidents: [],
+            events: [],
+            roadImpacts: [],
+            centers: [],
+          }),
+        ),
+    );
+    vi.stubGlobal("fetch", fetch);
+    vi.stubGlobal("navigator", { onLine: true });
+    await Promise.all([
+      fetchFloodReports(),
+      fetchFireIncidents(),
+      fetchEarthquakes(),
+      fetchEvacuationCenters(),
+      fetchRoute(start, destination),
+      fetchEvacuationRoute(start),
+    ]);
+    expect(fetch).toHaveBeenCalledTimes(6);
+    for (const [, options] of fetch.mock.calls as unknown as [
+      string,
+      RequestInit,
+    ][])
+      expect(options).toMatchObject({
+        cache: "no-store",
+        signal: expect.any(AbortSignal),
+      });
+  });
   it("calculates locally without any request when disconnected", async () => {
     vi.stubGlobal("navigator", { onLine: false });
     const fetch = vi.fn();
@@ -100,7 +165,11 @@ describe("location-sharing API", () => {
       expect.objectContaining({
         method: "DELETE",
         cache: "no-store",
-        headers: { Authorization: "Bearer admin-token" },
+        headers: {
+          Authorization: "Bearer admin-token",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ confirmed: true }),
       }),
     );
   });
@@ -180,6 +249,7 @@ describe("location-sharing API", () => {
     vi.stubGlobal("fetch", fetch);
     const body = {
       id: "request-id",
+      submissionKey: "a".repeat(64),
       consent: true as const,
       start,
       destination,
@@ -213,6 +283,7 @@ describe("location-sharing API", () => {
     await expect(
       shareAssistanceLocation({
         id: "test",
+        submissionKey: "a".repeat(64),
         consent: true,
         start,
         accuracy: 20,

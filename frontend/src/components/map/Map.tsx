@@ -22,6 +22,7 @@ import {
 import type { GeolocationState } from "@/hooks/useGeolocation";
 import type {
   EvacuationCenter,
+  DestinationApproach,
   FloodReport,
   FireIncident,
   EarthquakeEvent,
@@ -40,6 +41,7 @@ import { PublicMapScope } from "./PublicMapScope";
 import { isInsideSantaRosa, PUBLIC_MAP_MIN_ZOOM } from "@/lib/mapBounds";
 import { Basemap } from "./Basemap";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
+import type { HazardMapFocus } from "./HazardReports";
 
 interface MapProps {
   navigationCenter?: EvacuationCenter;
@@ -56,8 +58,11 @@ interface MapProps {
   destination: { latitude: number; longitude: number } | null;
   destinationLabel?: string;
   searchFocus?: { latitude: number; longitude: number } | null;
+  hazardFocus?: HazardMapFocus | null;
+  previewCenter?: EvacuationCenter | null;
   onClearDestination: () => void;
   route: { latitude: number; longitude: number }[] | null;
+  destinationApproach?: DestinationApproach;
   centers: EvacuationCenter[];
   floodReports: FloodReport[];
   fireIncidents: FireIncident[];
@@ -149,19 +154,21 @@ function ClickToSetDestination({
   return null;
 }
 
-function FocusSearchResult({
+function FocusMapPoint({
   target,
+  minimumZoom = 15,
 }: {
   target?: { latitude: number; longitude: number } | null;
+  minimumZoom?: number;
 }) {
   const map = useMap();
   useEffect(() => {
     if (target)
       map.setView(
         [target.latitude, target.longitude],
-        Math.max(map.getZoom(), 15),
+        Math.max(map.getZoom(), minimumZoom),
       );
-  }, [target, map]);
+  }, [target, map, minimumZoom]);
   return null;
 }
 
@@ -263,8 +270,11 @@ export default function Map({
   destination,
   destinationLabel,
   searchFocus,
+  hazardFocus,
+  previewCenter,
   onClearDestination,
   route,
+  destinationApproach,
   centers,
   floodReports,
   fireIncidents,
@@ -280,11 +290,18 @@ export default function Map({
     if (navigating) setFollowing(false);
   }, [navigating]);
   useEffect(() => {
-    if (searchFocus) setFollowing(false);
-  }, [searchFocus]);
+    if (searchFocus || previewCenter) setFollowing(false);
+  }, [searchFocus, previewCenter]);
   const [showFlood, setShowFlood] = useState(true);
   const [showFire, setShowFire] = useState(true);
   const [showEarthquakes, setShowEarthquakes] = useState(true);
+  useEffect(() => {
+    if (!hazardFocus) return;
+    setFollowing(false);
+    if (hazardFocus.type === "flood") setShowFlood(true);
+    if (hazardFocus.type === "fire") setShowFire(true);
+    if (hazardFocus.type === "earthquake") setShowEarthquakes(true);
+  }, [hazardFocus]);
 
   return (
     <MapContainer
@@ -317,15 +334,18 @@ export default function Map({
       <EvacuationCenterLayer
         centers={centers}
         onSelectCenter={onSelectCenter}
+        selectedCenterId={previewCenter?.id}
       />
       <EvacuationNavigation
         route={route}
+        destinationApproach={destinationApproach}
         center={
           navigationCenter ??
           (destination ? { ...destination, name: destinationLabel } : undefined)
         }
         mode={travelMode}
         geolocation={geolocation}
+        onRetryLocation={onRetryLocation}
         onRoute={onNavigationRoute}
         onStart={onNavigationStart}
         resumeNavigation={resumeNavigation}
@@ -355,7 +375,9 @@ export default function Map({
         following={following && !navigating}
         onPause={() => setFollowing(false)}
       />
-      {!navigating && <FocusSearchResult target={searchFocus} />}
+      {!navigating && <FocusMapPoint target={searchFocus} />}
+      {!navigating && <FocusMapPoint target={previewCenter} />}
+      {!navigating && <FocusMapPoint target={hazardFocus} minimumZoom={17} />}
       {!navigating && (
         <LayerToggle
           showFlood={showFlood}

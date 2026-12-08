@@ -1,4 +1,112 @@
 export const filipino: Record<string, string> = {
+  "Earthquake reports": "Mga ulat ng lindol",
+  "No earthquake reports loaded.": "Walang na-load na ulat ng lindol.",
+  All: "Lahat",
+  "Hazard reports": "Mga ulat ng panganib",
+  "Filter hazard reports": "Salain ang mga ulat ng panganib",
+  "Show on map": "Ipakita sa mapa",
+  "Hazard reports unavailable": "Hindi makuha ang mga ulat ng panganib",
+  "Connect to the internet to load reports. Follow local emergency guidance.":
+    "Kumonekta sa internet para makita ang mga ulat. Sundin ang lokal na gabay sa emerhensiya.",
+  "1 report with a road closure": "1 ulat na may saradong kalsada",
+  "{count} reports with road closures": "{count} ulat na may mga saradong kalsada",
+  "Conditions can change. Always follow local emergency guidance.":
+    "Maaaring magbago ang kondisyon. Laging sundin ang lokal na gabay sa emerhensiya.",
+  "Flood report": "Ulat ng baha",
+  "Road reported passable": "Naiulat na madaraanan ang kalsada",
+  "1 confirmed road closure": "1 kumpirmadong saradong kalsada",
+  "{count} confirmed road closures": "{count} kumpirmadong saradong kalsada",
+  "Magnitude {magnitude} earthquake": "Lindol na may magnitud na {magnitude}",
+  "1 report shown": "1 ulat ang ipinapakita",
+  "{count} reports shown": "{count} ulat ang ipinapakita",
+  "No reports available": "Walang makitang ulat",
+  "No reports for this hazard": "Walang ulat para sa panganib na ito",
+  "Unreported hazards may still be present.": "Maaaring may mga panganib na hindi pa naiulat.",
+  "Earthquake area report": "Ulat ng lugar na apektado ng lindol",
+  "No road routing change": "Walang pagbabago sa ruta ng mga kalsada",
+  "Hide navigation prompt": "Itago ang pagsisimula ng pag-navigate",
+  "Show navigation prompt": "Ipakita ang pagsisimula ng pag-navigate",
+  Navigation: "Pag-navigate",
+  "Start with approximate location?":
+    "Magsimula gamit ang tinatayang lokasyon?",
+  "Start anyway": "Magpatuloy pa rin",
+  "Your location may be inaccurate by approximately {accuracy} metres. Navigation may show you on the wrong road.":
+    "Maaaring may diperensiya na humigit-kumulang {accuracy} metro ang iyong lokasyon. Maaaring ipakita ng nabigasyon na nasa ibang kalsada ka.",
+  "Route progress, automatic rerouting and arrival detection pause until location accuracy improves. Follow local signs and conditions.":
+    "Pansamantalang ihihinto ang pagsubaybay sa progreso, awtomatikong pagbabago ng ruta at pagtukoy ng pagdating hanggang mas tumumpak ang lokasyon. Sundin ang mga lokal na karatula at kondisyon.",
+  "Approximate location · ±{accuracy} m": "Tinatayang lokasyon · ±{accuracy} m",
+  "Route progress, automatic rerouting and arrival detection paused.":
+    "Pansamantalang nakahinto ang pagsubaybay sa progreso, awtomatikong pagbabago ng ruta at pagtukoy ng pagdating.",
+  "Waiting for better location accuracy.":
+    "Hinihintay ang mas tumpak na lokasyon.",
+  "GPS accuracy is ±{accuracy} m. Refresh for a better reading or review approximate navigation.":
+    "Ang katumpakan ng GPS ay ±{accuracy} m. I-refresh para sa mas tumpak na lokasyon o suriin ang pag-navigate gamit ang tinatayang lokasyon.",
+  "This center is full or closed. Choose another evacuation center.":
+    "Puno o sarado ang center na ito. Pumili ng ibang evacuation center.",
+  "Getting a fresh GPS location...": "Kumukuha ng bagong lokasyon sa GPS...",
+  "Allow location access in your browser settings, then refresh your location.":
+    "Payagan ang lokasyon sa mga setting ng browser, saka i-refresh ang lokasyon.",
+  "GPS accuracy is ±{accuracy} m. Navigation needs ±{limit} m or better. Try an open area.":
+    "Ang katumpakan ng GPS ay ±{accuracy} m. Kailangan ng ±{limit} m o mas tumpak. Subukan sa bukas na lugar.",
+  "Your GPS reading is outdated. Refresh your location to start.":
+    "Luma na ang lokasyon sa GPS. I-refresh ang lokasyon upang magsimula.",
+  "Refresh your location to start navigation.":
+    "I-refresh ang lokasyon upang simulan ang pag-navigate.",
+  "Updating location...": "Ina-update ang lokasyon...",
+  "Refresh location": "I-refresh ang lokasyon",
+  "Checking route against updated hazards...":
+    "Sinusuri ang ruta batay sa bagong datos ng panganib...",
+  "Saved hazards need updating. Connect to verify road closures.":
+    "Kailangang i-update ang naka-save na panganib. Kumonekta upang masuri ang mga saradong kalsada.",
+  "Loading map…": "Nilo-load ang mapa…",
+  "Loading evacuation centers…": "Nilo-load ang mga evacuation center…",
+  "Loading hazard information…": "Nilo-load ang impormasyon sa panganib…",
+  "Offline ready": "Handa offline",
+  "Preparing offline data": "Inihahanda ang offline na datos",
+  "Offline not ready": "Hindi pa handa offline",
+  "Checking location": "Sinusuri ang lokasyon",
+  "Estimated GPS accuracy": "Tinatayang katumpakan ng GPS",
+  "Waiting for your device to send a location.":
+    "Hinihintay ang lokasyon mula sa iyong device.",
+  "Offline information": "Impormasyon sa offline",
+  "Close status details": "Isara ang detalye ng katayuan",
+  "Your location is available for route planning.":
+    "Magagamit ang iyong lokasyon sa pagpaplano ng ruta.",
+  Centers: "Mga center",
+  Hazards: "Mga panganib",
+  "Back to map": "Bumalik sa mapa",
+  "Back to centers": "Bumalik sa mga center",
+  "Clear destination": "Burahin ang destinasyon",
+  "Browse centers": "Tingnan ang mga center",
+  "Choose a center or search the map to set your destination.":
+    "Pumili ng center o maghanap sa mapa upang itakda ang iyong destinasyon.",
+  "Evacuation center directory": "Direktoryo ng mga evacuation center",
+  "Search evacuation centers": "Maghanap ng evacuation center",
+  "Center name, barangay or address": "Pangalan ng center, barangay o address",
+  "Clear center search": "Burahin ang paghahanap ng center",
+  "Accepting IDPs": "Tumatanggap ng mga IDP",
+  "Accepting internally displaced persons (IDPs)":
+    "Tumatanggap ng mga taong lumikas sa loob ng bansa (IDPs)",
+  "Reset filters": "I-reset ang mga filter",
+  "Showing {count} of {total} centers":
+    "Ipinapakita ang {count} sa {total} center",
+  "No centers match your search or filters.":
+    "Walang center na tumutugma sa iyong paghahanap o mga filter.",
+  "Show all centers": "Ipakita ang lahat ng center",
+  Barangay: "Barangay",
+  Unavailable: "Hindi available",
+  "Capacity unavailable": "Hindi available ang kapasidad",
+  "{occupied} of {capacity} occupied":
+    "{occupied} sa {capacity} ang kasalukuyang nakatira",
+  "{count} spaces remaining": "{count} bakanteng puwesto",
+  "Contact details": "Mga detalye ng kontak",
+  "Route information": "Impormasyon sa ruta",
+  "Reported debris area": "Iniulat na lugar na may mga guho",
+  "The debris outline shows the reported area. Only highlighted road sections carry the reported impact.":
+    "Ipinapakita ng balangkas ang iniulat na lugar na may mga guho. Ang mga naka-highlight na bahagi lamang ng kalsada ang may iniulat na epekto.",
+  "Unmapped approach (~{distance} m)": "Hindi nakamapang daan (~{distance} m)",
+  "Unmapped approach — access unverified":
+    "Hindi nakamapang daan — hindi pa beripikado ang pagdaan",
   "Resuming navigation. Waiting for a fresh, accurate location.":
     "Ipinagpapatuloy ang nabigasyon. Hinihintay ang bago at tumpak na lokasyon.",
   "The previous evacuation center is unavailable. Choose another center before starting navigation.":
@@ -85,6 +193,10 @@ export const filipino: Record<string, string> = {
   "Preparing offline routing… Keep the app open.":
     "Inihahanda ang ruta para sa offline… Panatilihing bukas ang app.",
   "Offline routing is not ready.": "Hindi pa handa ang ruta para sa offline.",
+  "Saving roads and evacuation information automatically…":
+    "Awtomatikong sine-save ang mga kalsada at impormasyon ng evacuation center…",
+  "Saving app files for offline use… Keep the app open.":
+    "Sine-save ang mga file para sa offline… Panatilihing bukas ang app.",
   "Saved data": "Naka-save na datos",
   "Update offline data": "I-update ang offline na datos",
   "Retry download": "Subukang i-download muli",
@@ -94,14 +206,10 @@ export const filipino: Record<string, string> = {
     "Awtomatikong sine-save ang mga kalsada at ruta habang online. Ginagamit ng offline na ruta ang huling naka-save na datos ng panganib at mga center.",
   "More map": "Palakihin ang mapa",
   "Tap for travel options": "Pindutin para sa mga opsyon",
-  "Capacity, supplies and contact details":
-    "Kapasidad, suplay at mga detalye ng kontak",
+  "Capacity and contact details": "Kapasidad at mga detalye ng kontak",
   "Review route and assistance": "Tingnan ang ruta at tulong",
-  "Where do you need to go?": "Saan mo kailangang pumunta?",
-  "Search above or tap the map. No destination? Find an evacuation center below.":
-    "Maghanap sa itaas o pindutin ang mapa. Walang destinasyon? Maghanap ng evacuation center sa ibaba.",
-  "Choose a center to review capacity, supplies, and location.":
-    "Pumili ng center upang tingnan ang kapasidad, suplay, at lokasyon.",
+  "Choose a center to review capacity and location.":
+    "Pumili ng center upang tingnan ang kapasidad at lokasyon.",
   "Use as destination": "Gawing destinasyon",
   "This center is not accepting arrivals. Choose another center.":
     "Hindi tumatanggap ang center na ito. Pumili ng ibang center.",
@@ -132,14 +240,27 @@ export const filipino: Record<string, string> = {
   "Close emergency contact": "Isara ang kontak sa emerhensiya",
   "Choose an option for assistance, evacuation routes, or sharing your location.":
     "Pumili para sa tulong, ruta ng paglikas, o pagbabahagi ng lokasyon.",
-  "Call emergency services": "Tumawag sa serbisyong pang-emerhensiya",
+  "Call 911": "Tumawag sa 911",
+  "National emergency hotline": "Pambansang hotline sa emerhensiya",
   "Call Santa Rosa CDRRMO": "Tumawag sa CDRRMO ng Santa Rosa",
-  "Number pending verification · Calling unavailable":
-    "Hindi pa beripikado ang numero · Hindi pa maaaring tumawag",
+  "Call {carrier} at {number}": "Tumawag sa {carrier} sa {number}",
+  "Request Assistance": "Humingi ng tulong",
+  "View My Assistance Request": "Tingnan ang aking kahilingan",
+  "Check your request status": "Tingnan ang kalagayan ng iyong kahilingan",
+  "Review and send your location to CDRRMO":
+    "Suriin at ipadala ang iyong lokasyon sa CDRRMO",
   "Find an evacuation center": "Maghanap ng evacuation center",
+  "Find a route using your travel mode":
+    "Maghanap ng ruta ayon sa paraan ng iyong paglalakbay",
   "Find a reachable center using your travel mode":
     "Maghanap ng center na mararating sa napiling paraan ng paglalakbay",
   "Share current location": "Ibahagi ang kasalukuyang lokasyon",
+  "Share a map link with a contact": "Magbahagi ng link ng mapa sa iyong kontak",
+  "Enable location access to share": "Payagan ang access sa lokasyon para makapagbahagi",
+  "My location": "Aking lokasyon",
+  "My current location: {coordinates}": "Kasalukuyan kong lokasyon: {coordinates}",
+  "Could not share your location. Coordinates: {coordinates}":
+    "Hindi naibahagi ang iyong lokasyon. Mga coordinate: {coordinates}",
   "Share a location snapshot with a contact":
     "Ibahagi ang lokasyon sa iyong kontak",
   "Enable location access to share your coordinates":
@@ -196,7 +317,6 @@ export const filipino: Record<string, string> = {
   "Hazard Information": "Impormasyon sa panganib",
   "Plan your route": "Planuhin ang iyong ruta",
   "Your route": "Iyong ruta",
-  "Find your way to safety": "Hanapin ang daan patungo sa kaligtasan",
   "Find safer route": "Maghanap ng mas ligtas na ruta",
   "Find evacuation center": "Maghanap ng evacuation center",
   "Calculating…": "Kinakalkula…",
@@ -214,8 +334,8 @@ export const filipino: Record<string, string> = {
     "Pindutin ang mapa upang piliin ang destinasyon.",
   "Finding place name…": "Hinahanap ang pangalan ng lugar…",
   "Selected destination": "Napiling destinasyon",
-  "Choose a point on the map or find a recommended evacuation center.":
-    "Pumili ng lugar sa mapa o maghanap ng inirerekomendang evacuation center.",
+  "Selected location": "Napiling lokasyon",
+  "Destination: {place}": "Destinasyon: {place}",
   "Reported conditions and verified road impacts.":
     "Mga naiulat na kondisyon at napatunayang epekto sa kalsada.",
   Flood: "Baha",
@@ -224,6 +344,15 @@ export const filipino: Record<string, string> = {
   "Flood reports": "Mga ulat ng baha",
   "Fire incidents": "Mga insidente ng sunog",
   "Earthquake events": "Mga lindol",
+  "Earthquake road impacts": "Mga epekto ng lindol sa kalsada",
+  "Earthquake road impact": "Epekto ng lindol sa kalsada",
+  "No earthquake road impacts loaded.":
+    "Walang na-load na epekto ng lindol sa kalsada.",
+  "No confirmed road blockage": "Walang kumpirmadong pagbara sa kalsada",
+  "{count} road impacts · {blocked} blocked":
+    "{count} epekto sa kalsada · {blocked} sarado",
+  "Earthquake-blocked road": "Kalsadang sarado dahil sa lindol",
+  "Earthquake-affected road": "Kalsadang apektado ng lindol",
   "Road blocked": "Sarado ang kalsada",
   "Road passable": "Maaaring daanan ang kalsada",
   "No fire incidents loaded.": "Walang na-load na insidente ng sunog.",
@@ -239,18 +368,10 @@ export const filipino: Record<string, string> = {
   "NEARLY FULL": "HALOS PUNO",
   FULL: "PUNO",
   CLOSED: "SARADO",
-  "Drinking water": "Inuming tubig",
-  Food: "Pagkain",
-  "First aid": "Paunang lunas",
-  "Shelter supplies": "Mga suplay sa center",
   unknown: "Hindi alam",
   adequate: "Sapat",
   low: "Kaunti",
   unavailable: "Wala",
-  "Last supply update": "Huling pag-update ng suplay",
-  "Not yet reported": "Hindi pa naiulat",
-  "Supply information is over 24 hours old. Confirm with staff.":
-    "Mahigit 24 oras na ang impormasyon sa suplay. Kumpirmahin sa kawani.",
   "Active route": "Kasalukuyang ruta",
   "Route distance": "Haba ng ruta",
   "ROUTE DESTINATION": "DESTINASYON NG RUTA",
@@ -286,8 +407,6 @@ export const filipino: Record<string, string> = {
   "Emergency contact information": "Impormasyon ng kontak sa emerhensiya",
   Details: "Mga detalye",
   Cancel: "Kanselahin",
-  "CDRRMO number pending verification. Calling unavailable.":
-    "Hindi pa beripikado ang numero ng CDRRMO. Hindi pa maaaring tumawag.",
   "Unable to calculate a route.": "Hindi makalkula ang ruta.",
   "Location shared with the CDRRMO dashboard.":
     "Naibahagi ang lokasyon sa dashboard ng CDRRMO.",

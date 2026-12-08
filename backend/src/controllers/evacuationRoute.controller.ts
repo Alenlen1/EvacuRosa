@@ -7,17 +7,22 @@ function isValidPoint(
 ): value is { latitude: number; longitude: number } {
   if (typeof value !== "object" || value === null) return false;
   const v = value as Record<string, unknown>;
-  return typeof v.latitude === "number" && typeof v.longitude === "number";
+  return (
+    typeof v.latitude === "number" &&
+    Number.isFinite(v.latitude) &&
+    Math.abs(v.latitude) <= 90 &&
+    typeof v.longitude === "number" &&
+    Number.isFinite(v.longitude) &&
+    Math.abs(v.longitude) <= 180
+  );
 }
 
 export async function postEvacuationRoute(req: Request, res: Response) {
   const { start, travelMode = "walking" } = req.body ?? {};
   if (!isTravelMode(travelMode)) {
-    res
-      .status(400)
-      .json({
-        error: "Invalid travelMode. Use walking, biking, motorcycle, or car.",
-      });
+    res.status(400).json({
+      error: "Invalid travelMode. Use walking, biking, motorcycle, or car.",
+    });
     return;
   }
   if (!isValidPoint(start)) {
@@ -42,6 +47,7 @@ export async function postEvacuationRoute(req: Request, res: Response) {
   res.json({
     recommendedCenter: result.recommendedCenter,
     route: result.route,
+    destinationApproach: result.destinationApproach,
     travelMode,
     distance: result.distanceMeters,
     riskLevel: result.riskLevel,

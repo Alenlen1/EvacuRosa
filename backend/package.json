@@ -8,6 +8,9 @@
     "postbuild": "node scripts/copy-road-data.mjs",
     "start": "node dist/server.js",
     "test": "vitest run",
+    "accounts:barangays": "tsx scripts/provision-barangay-accounts.ts",
+    "benchmark:routing": "npm run build && node --expose-gc scripts/benchmark-routing.cjs",
+    "audit:roads": "npm run build && node scripts/audit-road-network.cjs",
     "fetch:roads": "tsx scripts/fetch-santa-rosa-roads.ts",
     "fetch:earthquakes": "tsx scripts/fetch-earthquakes.ts"
   },
@@ -15,7 +18,8 @@
     "express": "^5.2.1",
     "cors": "^2.8.5",
     "dotenv": "^16.4.0",
-    "@supabase/supabase-js": "^2.115.0"
+    "@supabase/supabase-js": "^2.115.0",
+    "express-rate-limit": "^8.7.2"
   },
   "devDependencies": {
     "typescript": "^6.0.3",
